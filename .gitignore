@@ -1,0 +1,16 @@
+# Nunca subir: llaves, entornos, datos y descargas
+claves/
+*.pem
+venv/
+odoo/
+data/
+logs/
+_borrar/
+entrega_sabado/
+odoo.conf
+instalador/build/
+instalador/cache/
+instalador/salida/
+__pycache__/
+*.pyc
+*.exe

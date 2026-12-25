@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_fe" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.fe</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="point_of_sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='point_of_sale']" position="inside">
+                <block title="Facturación electrónica" id="fe_section">
+                    <setting id="fe_provider" string="Proveedor"
+                             help="Cada venta pagada se envía al proveedor como factura electrónica y cada devolución como nota crédito. 'Ninguno' = solo tiquete.">
+                        <field name="fe_provider"/>
+                    </setting>
+                    <setting id="fe_simulation" string="Modo simulación" invisible="fe_provider == 'none'"
+                             help="Prueba el flujo sin conectarse al proveedor. Desactívelo cuando tenga credenciales reales.">
+                        <field name="fe_simulation"/>
+                    </setting>
+                    <!-- Los módulos de cada proveedor agregan aquí su bloque de credenciales -->
+                    <setting id="fe_actions" string="Conexión" invisible="fe_provider == 'none'"
+                             help="Pruebe la conexión y traiga los catálogos (tipos de documento, impuestos, formas de pago…) para vincularlos.">
+                        <div class="mt8">
+                            <button name="action_fe_test" type="object" string="Probar conexión" class="btn-secondary" icon="fa-plug"/>
+                            <button name="action_fe_sync_catalogs" type="object" string="Traer catálogos" class="btn-secondary ms-2" icon="fa-download"/>
+                        </div>
+                    </setting>
+                    <setting id="fe_defaults" string="Datos por defecto" invisible="fe_provider == 'none'"
+                             help="Vendedor, centro de costo y grupo de productos que se usan en los documentos.">
+                        <div class="content-group">
+                            <div class="row mt8"><label for="fe_seller_id" class="col-lg-4 o_light_label"/>
+                                <field name="fe_seller_id" domain="[('kind', '=', 'seller'), ('provider', '=', fe_provider)]" options="{'no_create': True}"/></div>
+                            <div class="row"><label for="fe_cost_center_id" class="col-lg-4 o_light_label"/>
+                                <field name="fe_cost_center_id" domain="[('kind', '=', 'cost_center'), ('provider', '=', fe_provider)]" options="{'no_create': True}"/></div>
+                            <div class="row"><label for="fe_product_group_id" class="col-lg-4 o_light_label"/>
+                                <field name="fe_product_group_id" domain="[('kind', '=', 'product_group'), ('provider', '=', fe_provider)]" options="{'no_create': True}"/></div>
+                            <div class="row"><label for="fe_consumer_identification" class="col-lg-4 o_light_label"/><field name="fe_consumer_identification"/></div>
+                            <div class="row"><label for="fe_state_code" class="col-lg-4 o_light_label"/><field name="fe_state_code"/></div>
+                            <div class="row"><label for="fe_city_code" class="col-lg-4 o_light_label"/><field name="fe_city_code"/></div>
+                        </div>
+                    </setting>
+                    <setting id="fe_options" string="Opciones de envío" invisible="fe_provider == 'none'">
+                        <div class="content-group">
+                            <div><field name="fe_send_to_dian"/><label for="fe_send_to_dian" class="o_light_label"/></div>
+                            <div><field name="fe_send_mail"/><label for="fe_send_mail" class="o_light_label"/></div>
+                            <div><field name="fe_create_products"/><label for="fe_create_products" class="o_light_label"/></div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

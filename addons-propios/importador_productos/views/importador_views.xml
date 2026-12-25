@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="importador_productos_view_form" model="ir.ui.view">
+        <field name="name">importador.productos.form</field>
+        <field name="model">importador.productos</field>
+        <field name="arch" type="xml">
+            <form string="Importar productos">
+                <field name="state" invisible="1"/>
+                <div invisible="state != 'draft'">
+                    <p>
+                        1. Descargue la plantilla, llénela con sus productos (una fila por producto) y guárdela.<br/>
+                        2. Súbala aquí y pulse <b>Importar</b>. El precio de venta se toma con IVA incluido.
+                    </p>
+                    <button name="action_download_template" type="object" string="Descargar plantilla de Excel"
+                            class="btn-secondary" icon="fa-download"/>
+                    <group class="mt-3">
+                        <field name="file" filename="filename"/>
+                        <field name="filename" invisible="1"/>
+                        <field name="update_existing"/>
+                        <field name="set_stock"/>
+                    </group>
+                </div>
+                <div invisible="state != 'done'">
+                    <field name="result" nolabel="1" class="font-monospace"/>
+                </div>
+                <footer>
+                    <button name="action_import" type="object" string="Importar" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_back" type="object" string="Importar otro archivo" class="btn-primary"
+                            invisible="state != 'done'"/>
+                    <button string="Cerrar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_importador_productos" model="ir.actions.act_window">
+        <field name="name">Importar productos</field>
+        <field name="res_model">importador.productos</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_importador_productos_pos" name="Importar productos (Excel)"
+              parent="point_of_sale.menu_point_config_product" action="action_importador_productos"
+              sequence="5" groups="point_of_sale.group_pos_manager"/>
+    <menuitem id="menu_importador_productos_stock" name="Importar productos (Excel)"
+              parent="stock.menu_stock_inventory_control" action="action_importador_productos"
+              sequence="50" groups="point_of_sale.group_pos_manager"/>
+</odoo>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="shop_store_view_form_woocommerce" model="ir.ui.view">
+        <field name="name">shop.store.form.woocommerce</field>
+        <field name="model">shop.store</field>
+        <field name="inherit_id" ref="tienda_online.shop_store_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='connection']" position="inside">
+                <field name="woo_consumer_key" password="True" invisible="provider != 'woocommerce'"/>
+                <field name="woo_consumer_secret" password="True" invisible="provider != 'woocommerce'"/>
+                <div colspan="2" class="text-muted" invisible="provider != 'woocommerce'">
+                    En WordPress: WooCommerce → Ajustes → Avanzado → API REST → Añadir clave, con permisos de Lectura/Escritura.
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='import_orders']" position="after">
+                <field name="woo_order_statuses" invisible="provider != 'woocommerce' or not import_orders"/>
+                <field name="woo_release_statuses" invisible="provider != 'woocommerce' or not import_orders"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

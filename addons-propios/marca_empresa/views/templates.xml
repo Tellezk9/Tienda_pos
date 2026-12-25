@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inicio de sesión, backend y página para instalar la app -->
+    <template id="marca_web_layout" inherit_id="web.layout" name="Marca: estilos">
+        <xpath expr="//head" position="inside">
+            <t t-set="marca_company" t-value="request and request.env['res.company'].sudo().browse(request.env.company.id)"/>
+            <link t-if="marca_company" rel="stylesheet" type="text/css"
+                  t-attf-href="/marca/estilo.css?company={{ marca_company.id }}&amp;v={{ marca_company._marca_version() }}"/>
+        </xpath>
+    </template>
+
+    <!-- Caja (POS) -->
+    <template id="marca_pos_index" inherit_id="point_of_sale.index" name="Marca: caja">
+        <xpath expr="//head/title" position="replace">
+            <t t-set="marca_company" t-value="request.env.company.sudo()"/>
+            <title t-esc="marca_company._marca_app_name()"/>
+        </xpath>
+        <xpath expr="//head/link[@rel='icon']" position="replace">
+            <link rel="icon" type="image/png"
+                  t-attf-href="/marca/icono/{{ marca_company.id }}/64.png?v={{ marca_company._marca_version() }}"/>
+            <link rel="apple-touch-icon"
+                  t-attf-href="/marca/icono/{{ marca_company.id }}/192.png?v={{ marca_company._marca_version() }}"/>
+        </xpath>
+        <xpath expr="//head" position="inside">
+            <link rel="stylesheet" type="text/css"
+                  t-attf-href="/marca/estilo.css?company={{ marca_company.id }}&amp;v={{ marca_company._marca_version() }}"/>
+        </xpath>
+    </template>
+</odoo>

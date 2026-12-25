@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{PRODUCTO}} · Configura tu tienda</title>
+<link rel="icon" type="image/png" href="/marca_producto/static/img/icono.png">
+<style>
+  :root {
+    --p: #2E7D6B; --s: #F2B134; --t: #1F2933; --f: #F7F5F0;
+    --borde: #E3DED4; --suave: #6B7280; --error: #B42318; --ok: #157347;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--f); color: var(--t); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  header h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  header p { margin: 0 0 24px; color: var(--suave); font-size: 15px; }
+  .pasos { display: flex; gap: 8px; margin-bottom: 20px; }
+  .pasos span { flex: 1; height: 4px; border-radius: 2px; background: var(--borde); }
+  .pasos span.on { background: var(--p); }
+  .grid { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: #fff; border: 1px solid var(--borde); border-radius: 14px; padding: 24px; }
+  .card h2 { font-size: 18px; margin: 0 0 4px; }
+  .card .ayuda { margin: 0 0 18px; color: var(--suave); font-size: 14px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+  label small { font-weight: 400; color: var(--suave); }
+  input[type=text], input[type=email], input[type=password], input[type=tel] {
+    width: 100%; padding: 11px 12px; border: 1px solid var(--borde); border-radius: 8px; font-size: 15px; background: #fff; color: var(--t);
+  }
+  input:focus { outline: 2px solid color-mix(in srgb, var(--p) 40%, transparent); border-color: var(--p); }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .colores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .color { border: 1px solid var(--borde); border-radius: 10px; padding: 8px; text-align: center; font-size: 12px; color: var(--suave); }
+  .color input { width: 100%; height: 38px; border: 0; padding: 0; background: none; cursor: pointer; }
+  .err { color: var(--error); font-size: 13px; margin-top: 6px; min-height: 0; }
+  .acciones { display: flex; justify-content: space-between; margin-top: 22px; gap: 12px; }
+  button { font: inherit; font-size: 15px; font-weight: 600; border-radius: 10px; padding: 12px 20px; cursor: pointer; border: 1px solid transparent; }
+  .primario { background: var(--p); color: #fff; }
+  .primario:disabled { opacity: .6; cursor: wait; }
+  .secundario { background: #fff; border-color: var(--borde); color: var(--t); }
+  .oculto { display: none !important; }
+  .logo-caja { display: flex; align-items: center; gap: 14px; }
+  .logo-prev { width: 72px; height: 72px; border: 1px dashed var(--borde); border-radius: 12px; display: grid; place-items: center; overflow: hidden; background: #fafafa; color: var(--suave); font-size: 11px; }
+  .logo-prev img { max-width: 100%; max-height: 100%; }
+  /* Vista previa */
+  .prev { position: sticky; top: 20px; }
+  .prev .tit { font-size: 13px; font-weight: 600; color: var(--suave); margin: 0 0 10px; }
+  .caja { border-radius: 14px; overflow: hidden; border: 1px solid var(--borde); background: var(--pf, #F7F5F0); }
+  .caja .barra { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 10px 12px; border-bottom: 1px solid var(--borde); }
+  .caja .barra img { max-height: 26px; max-width: 120px; }
+  .caja .barra b { font-size: 14px; color: var(--pt, #1F2933); }
+  .caja .cats { display: flex; gap: 6px; padding: 10px 12px 0; }
+  .caja .cats span { font-size: 11px; padding: 6px 10px; border-radius: 8px; background: var(--pcat); color: var(--pt); }
+  .caja .prods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px 12px; }
+  .caja .prods div { background: #fff; border-radius: 8px; height: 54px; border-bottom: 4px solid var(--pp); }
+  .caja .pagar { margin: 0 12px 12px; padding: 10px; text-align: center; border-radius: 8px; background: var(--pp); color: var(--pon, #fff); font-weight: 700; font-size: 14px; }
+  /* Progreso y final */
+  .centro { max-width: 560px; margin: 40px auto; text-align: center; }
+  .spinner { width: 44px; height: 44px; border-radius: 50%; border: 4px solid var(--borde); border-top-color: var(--p); animation: g 1s linear infinite; margin: 0 auto 18px; }
+  @keyframes g { to { transform: rotate(360deg); } }
+  .lista { text-align: left; font-size: 14px; color: var(--suave); margin: 18px auto 0; max-width: 440px; padding: 0; list-style: none; }
+  .lista li { padding: 4px 0; }
+  .lista li::before { content: "✓ "; color: var(--ok); font-weight: 700; }
+  .lista li:last-child::before { content: "… "; color: var(--p); }
+  .clave { font-family: ui-monospace, Consolas, monospace; font-size: 20px; background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: 12px; margin: 10px 0; user-select: all; }
+  .aviso { background: #FFF8E6; border: 1px solid #F2D58A; border-radius: 10px; padding: 12px 14px; text-align: left; font-size: 14px; }
+  .error-caja { background: #FEF3F2; border: 1px solid #FECDCA; color: var(--error); border-radius: 10px; padding: 12px 14px; text-align: left; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ FORMULARIO ============ -->
+  <div id="vista-form">
+    <header>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><img src="/marca_producto/static/img/icono.png" alt="" style="width:36px;height:36px;border-radius:8px"><b style="font-size:17px">{{PRODUCTO}}</b></div>
+      <h1>Configuremos tu tienda</h1>
+      <p>Tres pasos y en unos minutos tu punto de venta queda listo para vender.</p>
+    </header>
+    <div class="pasos"><span id="b1" class="on"></span><span id="b2"></span><span id="b3"></span></div>
+
+    <div class="grid">
+      <div>
+        <!-- Paso 1 -->
+        <section class="card" id="paso1">
+          <h2>1. Tu negocio</h2>
+          <p class="ayuda">Estos datos salen en los tickets. Los puedes cambiar después.</p>
+          <label for="negocio">Nombre del negocio</label>
+          <input type="text" id="negocio" placeholder="Ej: Soliá Cosméticos" autocomplete="organization">
+          <div class="err" data-err="negocio"></div>
+          <label for="nit">NIT <small>(opcional; con o sin dígito de verificación)</small></label>
+          <input type="text" id="nit" placeholder="Ej: 900123456-8" inputmode="numeric">
+          <div class="err" data-err="nit"></div>
+          <div class="dos">
+            <div><label for="telefono">Teléfono <small>(opcional)</small></label><input type="tel" id="telefono"></div>
+            <div><label for="ciudad">Ciudad <small>(opcional)</small></label><input type="text" id="ciudad" placeholder="Ej: Bogotá"></div>
+          </div>
+          <label for="direccion">Dirección <small>(opcional)</small></label>
+          <input type="text" id="direccion">
+          <div class="acciones"><span></span><button class="primario" data-ir="2">Siguiente</button></div>
+        </section>
+
+        <!-- Paso 2 -->
+        <section class="card oculto" id="paso2">
+          <h2>2. Tu marca</h2>
+          <p class="ayuda">Así se verá la caja y la pantalla de inicio de sesión. Mira la vista previa.</p>
+          <label>Logo <small>(PNG o JPG, máximo 2 MB; opcional)</small></label>
+          <div class="logo-caja">
+            <div class="logo-prev" id="logo-prev">Sin logo</div>
+            <input type="file" id="logo" accept="image/png,image/jpeg">
+          </div>
+          <div class="err" data-err="logo"></div>
+          <label>Colores</label>
+          <div class="colores">
+            <div class="color"><input type="color" id="color_principal" value="#2E7D6B">Principal</div>
+            <div class="color"><input type="color" id="color_secundario" value="#F2B134">Secundario</div>
+            <div class="color"><input type="color" id="color_texto" value="#1F2933">Texto</div>
+            <div class="color"><input type="color" id="color_fondo" value="#F7F5F0">Fondo</div>
+          </div>
+          <div class="acciones"><button class="secundario" data-ir="1">Atrás</button><button class="primario" data-ir="3">Siguiente</button></div>
+        </section>
+
+        <!-- Paso 3 -->
+        <section class="card oculto" id="paso3">
+          <h2>3. El dueño</h2>
+          <p class="ayuda">Con este correo y contraseña el dueño entra a administrar la tienda: cajas, cajeros, productos y reportes.</p>
+          <label for="dueno_nombre">Nombre</label>
+          <input type="text" id="dueno_nombre" autocomplete="name">
+          <div class="err" data-err="dueno_nombre"></div>
+          <label for="dueno_correo">Correo</label>
+          <input type="email" id="dueno_correo" autocomplete="email">
+          <div class="err" data-err="dueno_correo"></div>
+          <div class="dos">
+            <div><label for="dueno_clave">Contraseña <small>(mínimo 8)</small></label><input type="password" id="dueno_clave" autocomplete="new-password"><div class="err" data-err="dueno_clave"></div></div>
+            <div><label for="dueno_clave2">Repetir contraseña</label><input type="password" id="dueno_clave2" autocomplete="new-password"><div class="err" data-err="dueno_clave2"></div></div>
+          </div>
+          <label for="codigo_cliente">Código de cliente <small>(opcional; te lo da tu proveedor)</small></label>
+          <input type="text" id="codigo_cliente">
+          <div class="err" data-err="general"></div>
+          <div class="acciones"><button class="secundario" data-ir="2">Atrás</button><button class="primario" id="crear">Crear mi tienda</button></div>
+        </section>
+      </div>
+
+      <aside class="prev">
+        <p class="tit">Vista previa de la caja</p>
+        <div class="caja" id="caja">
+          <div class="barra"><b id="prev-nombre">Tu negocio</b><span id="prev-logo"></span></div>
+          <div class="cats"><span>General</span><span>Ofertas</span></div>
+          <div class="prods"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+          <div class="pagar">Pago</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ============ PROGRESO ============ -->
+  <div id="vista-progreso" class="centro oculto">
+    <div class="spinner"></div>
+    <h1 style="font-size:24px;margin:0 0 6px">Creando tu tienda…</h1>
+    <p style="color:var(--suave);margin:0">Tarda unos 3 a 5 minutos. No cierres esta ventana ni apagues el computador.</p>
+    <ul class="lista" id="lista"></ul>
+  </div>
+
+  <!-- ============ LISTO ============ -->
+  <div id="vista-listo" class="centro oculto">
+    <h1 style="font-size:28px;margin:0 0 6px">¡Tu tienda está lista!</h1>
+    <p style="color:var(--suave);margin:0 0 20px">El dueño entra con <b id="fin-usuario"></b> y la contraseña que pusiste.</p>
+    <div class="aviso" id="fin-soporte">
+      <b>Clave de soporte</b> (usuario <code>admin</code>). Guárdala en un lugar seguro: sirve para que el técnico entre a configurar cosas avanzadas. Solo se muestra esta vez.
+      <div class="clave" id="fin-clave"></div>
+      <span id="fin-archivo" style="font-size:13px;color:var(--suave)"></span>
+    </div>
+    <div style="margin-top:22px"><a href="/web/login"><button class="primario">Entrar a mi tienda</button></a></div>
+  </div>
+
+  <!-- ============ ERROR ============ -->
+  <div id="vista-error" class="centro oculto">
+    <h1 style="font-size:24px;margin:0 0 12px">No se pudo crear la tienda</h1>
+    <div class="error-caja" id="error-texto"></div>
+    <p style="color:var(--suave);font-size:14px">No quedó nada a medias. Revisa el mensaje y vuelve a intentarlo.</p>
+    <button class="primario" onclick="location.reload()">Volver a intentar</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let logoData = '';
+
+  function mezclar(hex, otro, peso) {
+    const a = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16));
+    const b = [1, 3, 5].map(i => parseInt(otro.substr(i, 2), 16));
+    return '#' + a.map((x, i) => Math.round(x * (1 - peso) + b[i] * peso).toString(16).padStart(2, '0')).join('');
+  }
+  function legible(hex) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255);
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) < 0.6 ? '#ffffff' : '#1f1f1f';
+  }
+  function vistaPrevia() {
+    const p = $('color_principal').value, t = $('color_texto').value, f = $('color_fondo').value;
+    const c = $('caja').style;
+    c.setProperty('--pp', p); c.setProperty('--pt', t); c.setProperty('--pf', f);
+    c.setProperty('--pcat', mezclar(p, '#ffffff', 0.78)); c.setProperty('--pon', legible(p));
+    document.documentElement.style.setProperty('--p', p);
+    $('prev-nombre').textContent = $('negocio').value.trim() || 'Tu negocio';
+    $('prev-logo').innerHTML = logoData ? '<img alt="" src="' + logoData + '">' : '';
+  }
+  ['color_principal', 'color_secundario', 'color_texto', 'color_fondo', 'negocio'].forEach(id => $(id).addEventListener('input', vistaPrevia));
+
+  $('logo').addEventListener('change', (ev) => {
+    const file = ev.target.files[0];
+    document.querySelector('[data-err=logo]').textContent = '';
+    if (!file) { logoData = ''; $('logo-prev').textContent = 'Sin logo'; vistaPrevia(); return; }
+    if (file.size > 2 * 1024 * 1024) { document.querySelector('[data-err=logo]').textContent = 'El logo pesa más de 2 MB.'; ev.target.value = ''; return; }
+    const reader = new FileReader();
+    reader.onload = () => { logoData = reader.result; $('logo-prev').innerHTML = '<img alt="" src="' + logoData + '">'; vistaPrevia(); };
+    reader.readAsDataURL(file);
+  });
+
+  function limpiarErrores() { document.querySelectorAll('.err').forEach(e => e.textContent = ''); }
+  function mostrarErrores(errores) {
+    let primerPaso = 3;
+    const pasoDe = { negocio: 1, nit: 1, logo: 2, color_principal: 2, color_secundario: 2, color_texto: 2, color_fondo: 2 };
+    Object.entries(errores).forEach(([k, msg]) => {
+      const el = document.querySelector('[data-err=' + k + ']') || document.querySelector('[data-err=general]');
+      el.textContent = msg;
+      primerPaso = Math.min(primerPaso, pasoDe[k] || 3);
+    });
+    ir(primerPaso);
+  }
+  function ir(n) {
+    [1, 2, 3].forEach(i => { $('paso' + i).classList.toggle('oculto', i !== n); $('b' + i).classList.toggle('on', i <= n); });
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => {
+    const n = +b.dataset.ir;
+    if (n === 2 && $('negocio').value.trim().length < 2) { mostrarErrores({ negocio: 'Escribe el nombre del negocio.' }); return; }
+    ir(n);
+  }));
+
+  function mostrar(vista) { ['form', 'progreso', 'listo', 'error'].forEach(v => $('vista-' + v).classList.toggle('oculto', v !== vista)); }
+
+  $('crear').addEventListener('click', async () => {
+    limpiarErrores();
+    const datos = {};
+    ['negocio', 'nit', 'telefono', 'ciudad', 'direccion', 'color_principal', 'color_secundario', 'color_texto', 'color_fondo',
+     'dueno_nombre', 'dueno_correo', 'dueno_clave', 'dueno_clave2', 'codigo_cliente'].forEach(id => datos[id] = $(id).value);
+    datos.logo = logoData;
+    $('crear').disabled = true;
+    try {
+      const r = await fetch('/bienvenida/crear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) });
+      const j = await r.json();
+      if (j.errores) { mostrarErrores(j.errores); return; }
+      if (j.error) { mostrarErrores({ general: j.error }); return; }
+      mostrar('progreso');
+      seguir();
+    } catch (e) {
+      mostrarErrores({ general: 'No hubo respuesta del programa. Revisa que el servicio esté encendido e intenta de nuevo.' });
+    } finally {
+      $('crear').disabled = false;
+    }
+  });
+
+  async function seguir() {
+    try {
+      const j = await fetch('/bienvenida/estado', { cache: 'no-store' }).then(r => r.json());
+      $('lista').innerHTML = (j.pasos || []).map(p => '<li>' + p.replace(/</g, '&lt;') + '</li>').join('');
+      if (j.error) { $('error-texto').textContent = j.error; mostrar('error'); return; }
+      if (j.listo) {
+        const res = j.resultado || {};
+        $('fin-usuario').textContent = res.usuario || '';
+        if (res.clave_soporte) {
+          $('fin-clave').textContent = res.clave_soporte;
+          $('fin-archivo').textContent = res.archivo ? 'También quedó guardada en: ' + res.archivo : '';
+        } else {
+          $('fin-soporte').classList.add('oculto');
+        }
+        mostrar('listo');
+        return;
+      }
+    } catch (e) { /* el servidor está ocupado instalando: seguimos esperando */ }
+    setTimeout(seguir, 2000);
+  }
+
+  vistaPrevia();
+})();
+</script>
+</body>
+</html>

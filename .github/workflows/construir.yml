@@ -1,0 +1,67 @@
+# Compila el instalador y los paquetes de actualización cuando se publica una versión.
+# Para publicar:  cambia "version" en instalador/producto.json, haz commit y crea la etiqueta:
+#     git tag v1.1.0 && git push origin v1.1.0
+name: Construir y publicar Tienda Pos
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  construir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Herramientas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+          pip install -q packaging cryptography pillow setuptools wheel uv
+
+      - name: Revisar que la etiqueta coincida con producto.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          V=$(python -c "import json;print(json.load(open('instalador/producto.json'))['version'])")
+          [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "La etiqueta ${GITHUB_REF_NAME} no coincide con la versión $V de producto.json"; exit 1; }
+
+      - name: Caché de descargas (motor, Python y librerías)
+        uses: actions/cache@v4
+        with:
+          path: instalador/cache
+          key: descargas-${{ hashFiles('instalador/odoo.json', 'instalador/odoo_sparse.txt', 'instalador/construir.py') }}
+
+      - name: Compilar
+        env:
+          TP_LLAVE_PRIVADA: ${{ secrets.TP_LLAVE_PRIVADA }}
+        run: |
+          [ -n "$TP_LLAVE_PRIVADA" ] || { echo "Falta el secreto TP_LLAVE_PRIVADA (Settings > Secrets and variables > Actions)"; exit 1; }
+          python instalador/construir.py
+          ls -la instalador/salida
+
+      - name: Publicar en GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: instalador/salida/*
+          make_latest: true
+          generate_release_notes: true
+          # Si el código es privado, publica en un repositorio público solo para descargas:
+          # repository: Tellezk9/Tienda_pos_descargas
+          # token: ${{ secrets.TOKEN_DESCARGAS }}
+
+      - name: Guardar como artefacto (pruebas manuales)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: instalador
+          path: instalador/salida/*
+          retention-days: 7

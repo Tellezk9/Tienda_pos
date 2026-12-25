@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="fe_catalog_view_list" model="ir.ui.view">
+        <field name="name">fe.catalog.list</field>
+        <field name="model">fe.catalog</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="provider"/>
+                <field name="kind"/>
+                <field name="name"/>
+                <field name="external_id"/>
+                <field name="code" optional="show"/>
+                <field name="percentage" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="fe_catalog_view_search" model="ir.ui.view">
+        <field name="name">fe.catalog.search</field>
+        <field name="model">fe.catalog</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <group>
+                    <filter name="by_provider" string="Proveedor" context="{'group_by': 'provider'}"/>
+                    <filter name="by_kind" string="Tipo" context="{'group_by': 'kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_fe_catalog" model="ir.actions.act_window">
+        <field name="name">Catálogos del proveedor</field>
+        <field name="res_model">fe.catalog</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_by_kind': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no se han traído los catálogos</p>
+            <p>Vaya a Ajustes &gt; Punto de venta &gt; Facturación electrónica y pulse "Traer catálogos".</p>
+        </field>
+    </record>
+</odoo>

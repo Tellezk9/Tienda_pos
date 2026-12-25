@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_dueno_tienda" model="res.groups">
+        <field name="name">Dueño de tienda</field>
+        <field name="comment">Maneja su tienda desde el Punto de venta: cajas, productos, precios, cajeros, reportes y tienda online. No ve Ajustes técnicos, Aplicaciones, Contabilidad ni Inventario avanzado.</field>
+        <field name="implied_ids" eval="[(4, ref('point_of_sale.group_pos_manager')), (4, ref('hr.group_hr_user')), (4, ref('product.group_product_manager'))]"/>
+    </record>
+</odoo>

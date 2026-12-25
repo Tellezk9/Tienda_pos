@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_users_form_dueno" model="ir.ui.view">
+        <field name="name">res.users.form.dueno.tienda</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//h5[@name='h5_phone']" position="after">
+                <div class="alert alert-info mt-2 mb-0 py-2" role="status">
+                    <field name="es_dueno_tienda"/>
+                    <label for="es_dueno_tienda" class="ms-1 fw-bold"/>
+                    <span class="text-muted ms-1">— solo ve el Punto de venta (cajas, cajeros, productos, reportes y tienda online).</span>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

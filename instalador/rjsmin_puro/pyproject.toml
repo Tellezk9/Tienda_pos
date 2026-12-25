@@ -1,0 +1,10 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "rjsmin"
+version = "1.2.0"
+description = "Javascript Minifier (pure-Python build for Windows)"
+license = {text = "Apache-2.0"}
+[tool.setuptools]
+py-modules = ["rjsmin"]

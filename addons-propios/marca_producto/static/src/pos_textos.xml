@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generado por generar.py desde producto.json. No editar a mano. -->
+<templates xml:space="preserve">
+    <t t-name="marca_producto.OrderReceipt" t-inherit="point_of_sale.OrderReceipt" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('footer-powered-by')]/span" position="replace">
+            <span>Tienda Pos</span>
+        </xpath>
+    </t>
+    <t t-name="marca_producto.OdooLogo" t-inherit="point_of_sale.OdooLogo" t-inherit-mode="extension">
+        <xpath expr="//svg" position="replace">
+            <span class="fw-bold text-nowrap" style="font-size: 0.85em;">Tienda Pos</span>
+        </xpath>
+    </t>
+</templates>

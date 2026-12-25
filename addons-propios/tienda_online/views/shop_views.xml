@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Tienda -->
+    <record id="shop_store_view_list" model="ir.ui.view">
+        <field name="name">shop.store.list</field>
+        <field name="model">shop.store</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="provider"/>
+                <field name="url"/>
+                <field name="warehouse_id"/>
+                <field name="last_sync"/>
+                <field name="product_count" string="Productos"/>
+                <field name="order_count" string="Pedidos"/>
+            </list>
+        </field>
+    </record>
+
+
+    <record id="action_shop_store" model="ir.actions.act_window">
+        <field name="name">Tiendas online</field>
+        <field name="res_model">shop.store</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Conecte su tienda online</p>
+            <p>El inventario del POS se publicará en la tienda y sus pedidos descontarán del mismo stock.</p>
+        </field>
+    </record>
+
+    <!-- Pedidos -->
+    <record id="shop_order_view_list" model="ir.ui.view">
+        <field name="name">shop.order.list</field>
+        <field name="model">shop.order</field>
+        <field name="arch" type="xml">
+            <list create="false" decoration-danger="state == 'error'" decoration-muted="state == 'released'">
+                <field name="date_order"/>
+                <field name="name"/>
+                <field name="customer"/>
+                <field name="total" sum="Total"/>
+                <field name="status"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-danger="state == 'error'"/>
+                <field name="store_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="shop_order_view_form" model="ir.ui.view">
+        <field name="name">shop.order.form</field>
+        <field name="model">shop.order</field>
+        <field name="arch" type="xml">
+            <form create="false">
+                <header>
+                    <button name="action_retry" type="object" string="Reintentar" class="btn-primary" invisible="state != 'error'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="customer" readonly="1"/>
+                            <field name="email" readonly="1"/>
+                            <field name="phone" readonly="1"/>
+                            <field name="payment_method" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="date_order" readonly="1"/>
+                            <field name="status" readonly="1"/>
+                            <field name="total" readonly="1"/>
+                            <field name="currency" readonly="1"/>
+                            <field name="picking_id"/>
+                            <field name="return_picking_id" invisible="not return_picking_id"/>
+                        </group>
+                    </group>
+                    <field name="message" invisible="not message" class="text-danger"/>
+                    <separator string="Productos"/>
+                    <field name="lines_summary" readonly="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="shop_order_view_search" model="ir.ui.view">
+        <field name="name">shop.order.search</field>
+        <field name="model">shop.order</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="customer"/>
+                <field name="store_id"/>
+                <filter name="error" string="Requiere atención" domain="[('state', '=', 'error')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_shop_orders" model="ir.actions.act_window">
+        <field name="name">Pedidos online</field>
+        <field name="res_model">shop.order</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Productos vinculados -->
+    <record id="shop_product_view_list" model="ir.ui.view">
+        <field name="name">product.product.shop.list</field>
+        <field name="model">product.product</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="false">
+                <field name="default_code" string="SKU"/>
+                <field name="display_name"/>
+                <field name="qty_available"/>
+                <field name="shop_synced_qty"/>
+                <field name="shop_synced_price"/>
+                <field name="shop_store_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_shop_products" model="ir.actions.act_window">
+        <field name="name">Productos en la tienda</field>
+        <field name="res_model">product.product</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="shop_product_view_list"/>
+        <field name="domain">[('shop_store_id', '!=', False)]</field>
+    </record>
+
+    <record id="product_normal_form_shop" model="ir.ui.view">
+        <field name="name">product.product.form.shop</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Tienda online" name="tienda_online" groups="point_of_sale.group_pos_manager">
+                    <group>
+                        <field name="shop_store_id"/>
+                        <field name="shop_product_id"/>
+                        <field name="shop_variant_id"/>
+                        <field name="shop_synced_qty"/>
+                        <field name="shop_synced_price"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="shop_store_view_form" model="ir.ui.view">
+        <field name="name">shop.store.form</field>
+        <field name="model">shop.store</field>
+        <field name="arch" type="xml">
+            <form string="Tienda online">
+                <header>
+                    <button name="action_test" type="object" string="Probar conexión" class="btn-secondary"/>
+                    <button name="action_link_products" type="object" string="Vincular productos por SKU" class="btn-secondary"/>
+                    <button name="action_import_products" type="object" string="Traer productos de la tienda al POS" class="btn-secondary"
+                            confirm="Se crearán en el POS los productos de la tienda que no existan (los que no tengan SKU recibirán uno, también en la tienda). ¿Continuar?"/>
+                    <button name="action_export_products" type="object" string="Publicar productos del POS en la tienda" class="btn-secondary"
+                            confirm="Se crearán en la tienda los productos del POS (con SKU) que no estén allá. ¿Continuar?"/>
+                    <button name="action_download_comparison" type="object" string="Descargar comparación (Excel)" class="btn-secondary" icon="fa-download"/>
+                    <button name="action_sync_now" type="object" string="Sincronizar ahora" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button class="oe_stat_button" type="action" icon="fa-cubes"
+                                name="%(tienda_online.action_shop_products)d" context="{'search_default_shop_store_id': id}">
+                            <field name="product_count" widget="statinfo" string="Productos vinculados"/>
+                        </button>
+                        <button class="oe_stat_button" type="action" icon="fa-shopping-cart"
+                                name="%(tienda_online.action_shop_orders)d" context="{'search_default_store_id': id}">
+                            <field name="order_count" widget="statinfo" string="Pedidos online"/>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group string="Conexión" name="connection">
+                            <field name="provider"/>
+                            <field name="url" placeholder="https://mitienda.com"/>
+                        </group>
+                        <group string="Qué sincronizar">
+                            <field name="warehouse_id"/>
+                            <field name="sync_stock"/>
+                            <field name="sync_price"/>
+                            <field name="import_orders"/>
+                        </group>
+                        <group string="Catálogo" name="catalog">
+                            <field name="prices_include_tax"/>
+                            <field name="import_tax_id" options="{'no_create': True}"/>
+                            <field name="import_stock"/>
+                            <field name="export_status"/>
+                            <field name="publicar_nuevos"/>
+                            <field name="sku_prefix"/>
+                            <field name="active" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group string="Estado">
+                        <field name="last_sync"/>
+                        <field name="last_order_sync"/>
+                        <field name="last_error" invisible="not last_error"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <menuitem id="menu_shop_root" name="Tienda online" parent="point_of_sale.menu_point_root" sequence="45"
+              groups="point_of_sale.group_pos_manager"/>
+    <menuitem id="menu_shop_orders" name="Pedidos online" parent="menu_shop_root" action="action_shop_orders" sequence="1"/>
+    <menuitem id="menu_shop_products" name="Productos en la tienda" parent="menu_shop_root" action="action_shop_products" sequence="2"/>
+    <menuitem id="menu_shop_store" name="Tiendas" parent="menu_shop_root" action="action_shop_store" sequence="3"/>
+    <record id="product_template_form_shop" model="ir.ui.view">
+        <field name="name">product.template.form.shop</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='options']" position="inside">
+                <field name="shop_hay_tienda" invisible="1"/>
+                <field name="shop_publicado" invisible="1"/>
+                <span class="d-inline-block" invisible="not shop_hay_tienda">
+                    <field name="shop_publicar"/>
+                    <label for="shop_publicar"/>
+                </span>
+                <span class="badge text-bg-success ms-2" invisible="not shop_publicado">En la tienda online</span>
+                <button name="action_publicar_ahora" type="object" string="Publicar ahora en la tienda"
+                        class="btn btn-link ms-2 p-0" invisible="not shop_hay_tienda or shop_publicado or not id"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

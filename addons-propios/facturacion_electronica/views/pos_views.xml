@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Caja: tipo de documento (numeración) propio -->
+    <record id="pos_config_view_form_fe" model="ir.ui.view">
+        <field name="name">pos.config.form.fe</field>
+        <field name="model">pos.config</field>
+        <field name="inherit_id" ref="point_of_sale.pos_config_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Facturación electrónica" name="fe">
+                    <group>
+                        <field name="fe_provider" invisible="1"/>
+                        <div colspan="2" class="text-muted" invisible="fe_provider != 'none'">
+                            La facturación electrónica está apagada. Elija un proveedor en Ajustes &gt; Punto de venta.
+                        </div>
+                        <field name="fe_document_id" options="{'no_create': True}" invisible="fe_provider == 'none'"
+                               domain="[('kind', '=', 'document_fv'), ('provider', '=', fe_provider)]"/>
+                        <field name="fe_credit_document_id" options="{'no_create': True}" invisible="fe_provider == 'none'"
+                               domain="[('kind', '=', 'document_nc'), ('provider', '=', fe_provider)]"/>
+                        <field name="fe_cost_center_id" options="{'no_create': True}" invisible="fe_provider == 'none'"
+                               domain="[('kind', '=', 'cost_center'), ('provider', '=', fe_provider)]"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="pos_payment_method_view_form_fe" model="ir.ui.view">
+        <field name="name">pos.payment.method.form.fe</field>
+        <field name="model">pos.payment.method</field>
+        <field name="inherit_id" ref="point_of_sale.pos_payment_method_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="(//field[@name='journal_id'])[1]" position="after">
+                <field name="fe_provider" invisible="1"/>
+                <field name="fe_payment_id" options="{'no_create': True}" invisible="fe_provider == 'none'"
+                       domain="[('kind', '=', 'payment'), ('provider', '=', fe_provider)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_tax_form_fe" model="ir.ui.view">
+        <field name="name">account.tax.form.fe</field>
+        <field name="model">account.tax</field>
+        <field name="inherit_id" ref="account.view_tax_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="(//field[@name='amount_type'])[1]" position="after">
+                <field name="fe_provider" invisible="1"/>
+                <field name="fe_tax_id" options="{'no_create': True}" invisible="fe_provider == 'none'"
+                       domain="[('kind', '=', 'tax'), ('provider', '=', fe_provider)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Orden POS: estado en Siigo -->
+    <record id="view_pos_pos_form_fe" model="ir.ui.view">
+        <field name="name">pos.order.form.fe</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_pos_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Facturación electrónica" name="fe">
+                    <button name="action_fe_enqueue" type="object" string="Enviar a facturación electrónica"
+                            class="btn-secondary" invisible="fe_document_ids"/>
+                    <field name="fe_document_ids" readonly="1">
+                        <list>
+                            <field name="kind"/>
+                            <field name="provider_name"/>
+                            <field name="number"/>
+                            <field name="state" widget="badge" decoration-warning="simulated"
+                                   decoration-success="state == 'accepted' and not simulated"/>
+                            <field name="simulated" string="Simulado"/>
+                            <field name="dian_status"/>
+                            <field name="last_error"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_pos_order_tree_fe" model="ir.ui.view">
+        <field name="name">pos.order.list.fe</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_order_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='state']" position="after">
+                <field name="fe_state" optional="show" widget="badge"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

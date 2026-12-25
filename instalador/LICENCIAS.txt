@@ -1,0 +1,22 @@
+LICENCIAS DE LOS COMPONENTES
+
+Este programa incluye o descarga los siguientes componentes de software libre. Cada uno
+conserva su licencia y sus avisos de derechos de autor.
+
+- Odoo Community 19 (motor de la aplicación), (c) Odoo S.A. y colaboradores.
+  Licencia GNU LGPL versión 3: https://www.gnu.org/licenses/lgpl-3.0.html
+  Código fuente: https://github.com/odoo/odoo
+  Odoo es una marca registrada de Odoo S.A. Este producto no está afiliado ni respaldado por Odoo S.A.
+
+- Módulos de la tienda (facturación electrónica, tienda online, importador, marca, roles,
+  asistente y marca del producto). Licencia GNU LGPL versión 3.
+
+- Python 3.12 (python-build-standalone). Licencia PSF: https://docs.python.org/3/license.html
+
+- PostgreSQL 16 (se descarga durante la instalación). Licencia PostgreSQL:
+  https://www.postgresql.org/about/licence/
+
+- WinSW (servicio de Windows). Licencia MIT: https://github.com/winsw/winsw
+
+- Librerías de Python usadas por el motor, cada una con su licencia (incluida dentro de
+  cada paquete en la carpeta python\Lib\site-packages).

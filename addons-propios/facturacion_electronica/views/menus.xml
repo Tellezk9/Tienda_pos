@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_fe_root" name="Facturación electrónica" parent="point_of_sale.menu_point_root" sequence="85"
+              groups="point_of_sale.group_pos_manager"/>
+    <menuitem id="menu_fe_documents" name="Documentos enviados" parent="menu_fe_root"
+              action="action_fe_document" sequence="10"/>
+    <menuitem id="menu_fe_catalog" name="Catálogos del proveedor" parent="menu_fe_root"
+              action="action_fe_catalog" sequence="20"/>
+</odoo>

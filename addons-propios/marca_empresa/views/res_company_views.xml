@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_company_form_marca" model="ir.ui.view">
+        <field name="name">res.company.form.marca</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Marca" name="marca">
+                    <div class="text-muted mb-3">
+                        Así se ve la caja, el ticket, el inicio de sesión y la app instalada.
+                        El logo es el de arriba a la izquierda de esta ficha. Después de guardar, recarga la caja
+                        (menú ☰ → Volver a cargar datos, o F5) para ver los cambios.
+                    </div>
+                    <group>
+                        <group string="Colores">
+                            <field name="primary_color" string="Color principal" widget="color"
+                                   help="Botones, enlaces y selección. Ej: #F25C05"/>
+                            <field name="secondary_color" string="Color secundario" widget="color"
+                                   help="Etiquetas y avisos informativos."/>
+                            <field name="marca_color_texto" widget="color"/>
+                            <field name="marca_color_fondo" widget="color"/>
+                            <field name="marca_categorias"/>
+                        </group>
+                        <group string="App y fuente">
+                            <field name="marca_nombre_app" placeholder="Igual al nombre de la empresa"/>
+                            <field name="marca_icono" widget="image" options="{'size': [96, 96]}"/>
+                            <field name="marca_fuente" filename="marca_fuente_nombre"/>
+                            <field name="marca_fuente_nombre" invisible="1"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
