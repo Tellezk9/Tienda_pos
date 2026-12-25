@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="roles_tienda.Actualizando">
+        <div class="o_action d-flex flex-column align-items-center justify-content-center h-100 p-4">
+            <div class="w-100" style="max-width: 640px;">
+                <h2 class="mb-4">Actualizando <t t-esc="s.producto"/></h2>
+                <div class="progress mb-3" style="height: 22px;" role="progressbar"
+                     t-att-aria-valuenow="s.porcentaje" aria-valuemin="0" aria-valuemax="100">
+                    <div t-attf-class="progress-bar {{ s.fin ? '' : 'progress-bar-striped progress-bar-animated' }} {{ s.tipo === 'bien' ? 'bg-success' : s.tipo === 'mal' ? 'bg-danger' : '' }}"
+                         t-attf-style="width: {{ s.porcentaje }}%"/>
+                </div>
+                <p class="fs-5" t-esc="s.mensaje"/>
+                <p t-if="!s.fin" class="text-muted">
+                    No cierres esta pantalla. Si es una versión nueva, el programa se cierra un momento y vuelve solo;
+                    antes se guarda una copia de la tienda.
+                </p>
+                <button t-if="s.fin" class="btn btn-primary mt-2" t-on-click="volver">Seguir</button>
+            </div>
+        </div>
+    </t>
+</templates>

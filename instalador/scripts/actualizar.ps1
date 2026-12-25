@@ -24,8 +24,8 @@ $Respaldos = Join-Path $Datos 'respaldos'
 function Escribir([string]$t) { Add-Content -Path $Log -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $t" -Encoding UTF8 }
 # Lo que muestra la pantalla "Actualizaciones" dentro del programa.
 $EstadoArchivo = Join-Path $Datos 'registros\actualizacion_estado.json'
-function Estado([string]$estado, [string]$mensaje, [string]$nueva = '') {
-    $o = [ordered]@{ estado = $estado; mensaje = $mensaje; version_nueva = $nueva; fecha = (Get-Date -Format 'yyyy-MM-dd HH:mm') }
+function Estado([string]$estado, [string]$mensaje, [string]$nueva = '', [int]$porcentaje = 0) {
+    $o = [ordered]@{ estado = $estado; mensaje = $mensaje; version_nueva = $nueva; porcentaje = $porcentaje; fecha = (Get-Date -Format 'yyyy-MM-dd HH:mm') }
     try { [IO.File]::WriteAllText($EstadoArchivo, ($o | ConvertTo-Json), (New-Object Text.UTF8Encoding($false))) } catch { }
 }
 # El puerto real de la base de datos (manda sobre el del registro de Windows)
@@ -59,7 +59,7 @@ if (-not $cfg.url) { exit 0 }   # sin dirección de actualizaciones configurada
 $mutex = New-Object System.Threading.Mutex($false, "Global\$Id-actualizar")
 if (-not $mutex.WaitOne(0)) { exit 0 }
 try {
-    Estado 'buscando' 'Buscando actualizaciones...'
+    Estado 'buscando' 'Buscando una versión nueva...' '' 5
     New-Item -ItemType Directory -Force -Path $Trabajo, $Respaldos | Out-Null
     $base = $cfg.url.TrimEnd('/') + '/'
     $vj = Join-Path $Trabajo 'version.json'; $vs = "$vj.sig"
@@ -82,7 +82,7 @@ try {
     $completa = ($v.motor -ne $reg.Motor)
     $paquete = if ($completa) { $v.paquete_completo } else { $v.paquete_modulos }
     Escribir "Actualizando $actual -> $nueva ($(if ($completa) { 'motor y módulos' } else { 'módulos' }))"
-    Estado 'actualizando' "Instalando la versión $nueva. El programa se reinicia solo en unos minutos." $v.version
+    Estado 'actualizando' "Descargando la versión $nueva..." $v.version 15
 
     $zip = Join-Path $Trabajo $paquete.archivo
     Bajar ($base + $paquete.archivo) $zip
@@ -92,6 +92,7 @@ try {
     New-Item -ItemType Directory -Path $nuevo | Out-Null
     Ejecutar "$env:SystemRoot\System32\tar.exe" @('-xf', $zip, '-C', $nuevo) 'Descomprimir la actualización'
 
+    Estado 'actualizando' 'Guardando una copia de la tienda antes de actualizar...' $v.version 35
     # Copia de seguridad de cada tienda antes de tocar nada
     $sec = Get-Content (Join-Path $Datos 'config\secretos.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $env:PGPASSWORD = $sec.clave
@@ -104,6 +105,7 @@ try {
     }
     Get-ChildItem $Respaldos -Filter '*-antes-de-*.dump' | Sort-Object LastWriteTime -Descending | Select-Object -Skip 10 | Remove-Item -Force
 
+    Estado 'actualizando' 'Instalando los archivos nuevos (el programa se cierra un momento)...' $v.version 50
     Stop-Service -Name $Id -Force
     Start-Sleep -Seconds 3
     $carpetas = if ($completa) { @('app') } else { @('app\addons_tienda') }
@@ -119,16 +121,18 @@ try {
         $mods = (Get-ChildItem (Join-Path $App 'app\addons_tienda') -Directory | Where-Object { Test-Path (Join-Path $_.FullName '__manifest__.py') } | ForEach-Object { $_.Name }) -join ','
         foreach ($db in $bases) {
             Escribir "Actualizando la tienda $db..."
+            Estado 'actualizando' 'Poniendo la tienda al día con la versión nueva...' $v.version 65
             # -i instala los módulos que llegan nuevos (por ejemplo el del bot); -u actualiza los que ya estaban.
             $args_ = @((Join-Path $App 'app\odoo-bin'), '-c', $Conf, '-d', $db, '-i', $mods, '-u', $mods, '--stop-after-init', '--no-http')
             Ejecutar $Python $args_ "Actualizar $db"
         }
+        Estado 'actualizando' 'Abriendo el programa...' $v.version 85
         Start-Service -Name $Id
         if (-not (Responde ([int]$reg.PuertoWeb))) { throw 'El programa no respondió después de actualizar.' }
         Set-ItemProperty -Path "HKLM:\SOFTWARE\$Id" -Name Version -Value $v.version
         Set-ItemProperty -Path "HKLM:\SOFTWARE\$Id" -Name Motor -Value $v.motor
         Escribir "Listo: versión $($v.version) instalada."
-        Estado 'actualizado' "Versión $($v.version) instalada." $v.version
+        Estado 'actualizado' "Versión $($v.version) instalada." $v.version 100
     } catch {
         Escribir "FALLÓ: $($_.Exception.Message). Volviendo a la versión anterior..."
         Stop-Service -Name $Id -Force -ErrorAction SilentlyContinue

@@ -35,6 +35,9 @@ PY_VERSION = '3.12.11'
 
 NUESTROS = ['facturacion_electronica', 'facturacion_siigo', 'importador_productos', 'tienda_online',
             'tienda_woocommerce', 'marca_empresa', 'roles_tienda', 'asistente_inicio', 'marca_producto', 'copias_tienda']
+EXTRAS = [
+    'websocket-client==1.8.0',   # conexión permanente con la nube (bot, panel)
+]
 RAICES = ['point_of_sale', 'l10n_co_pos', 'pos_hr']
 PYTHON_URL = ('https://github.com/astral-sh/python-build-standalone/releases/download/20250604/'
               'cpython-3.12.11%2B20250604-x86_64-pc-windows-msvc-install_only.tar.gz')
@@ -146,6 +149,9 @@ def librerias(motor, destino):
             if r.marker is None or r.marker.evaluate(env):
                 reqs.append(str(r).split(';')[0].strip())
     reqs.append('pywin32')
+    # Librerías que no pide el motor pero sí los módulos de la tienda (o los que vienen, como el bot).
+    # Agregarlas desde ya evita que una actualización futura necesite el instalador completo.
+    reqs += EXTRAS
     wheels = os.path.join(CACHE, 'librerias')
     os.makedirs(wheels, exist_ok=True)
     plat = ['--platform', 'win_amd64', '--python-version', '3.12', '--implementation', 'cp',

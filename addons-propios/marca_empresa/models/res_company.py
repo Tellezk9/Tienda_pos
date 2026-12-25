@@ -119,7 +119,18 @@ class ResCompany(models.Model):
                 f'.pos .orderline.has-change::before {{ background-color: {primary}; }}',
                 f'.pos .numpad button.active, .pos .numpad button:active {{ --bg: {soft}; --hover-bg: {primary}; }}',
                 f'.pos .form-check-input:checked, .o_web_client .form-check-input:checked {{ background-color: {primary}; border-color: {primary}; }}',
-                f'.o_web_client .o_main_navbar {{ border-bottom: 3px solid {primary}; }}',
+                # Barra del menú de arriba con el color de la marca
+                f'.o_web_client .o_main_navbar {{ background: {primary} !important; border-bottom: 1px solid {hover} !important;'
+                f' --NavBar-entry-backgroundColor: {primary}; --NavBar-entry-backgroundColor--hover: {hover};'
+                f' --NavBar-entry-backgroundColor--focus: {hover}; --NavBar-entry-backgroundColor--active: {hover};'
+                f' --NavBar-entry-color: {on}; --NavBar-entry-color--active: {on}; --NavBar-brand-color: {on};'
+                f' --NavBar-entry-borderColor-active: {on}; }}',
+                f'.o_main_navbar, .o_main_navbar .o_menu_brand, .o_main_navbar .o_nav_entry, .o_main_navbar .dropdown-toggle,'
+                f' .o_main_navbar .o_menu_toggle, .o_main_navbar .o_menu_systray .fa, .o_main_navbar .o_menu_systray .oi'
+                f' {{ color: {on} !important; }}',
+                f'.o_main_navbar .o_nav_entry:hover, .o_main_navbar .dropdown-toggle:hover, .o_main_navbar .dropdown-toggle.show,'
+                f' .o_main_navbar .o_menu_toggle:hover, .o_main_navbar .o_menu_brand:hover'
+                f' {{ background-color: {hover} !important; color: {on} !important; }}',
             ]
             if self.marca_categorias:
                 cat_bg = _mix(primary, '#ffffff', 0.78)

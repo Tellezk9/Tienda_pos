@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import shutil
 import subprocess
 import sys
 import urllib.error
@@ -45,7 +46,7 @@ def _instalacion(id_producto):
             with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\%s' % id_producto, 0,
                                 winreg.KEY_READ | vista) as k:
                 datos = {}
-                for nombre in ('InstallDir', 'DataDir', 'Version', 'Tarea'):
+                for nombre in ('InstallDir', 'DataDir', 'Version', 'Tarea', 'Librerias', 'PythonVersion'):
                     try:
                         datos[nombre] = winreg.QueryValueEx(k, nombre)[0]
                     except OSError:
@@ -55,6 +56,40 @@ def _instalacion(id_producto):
         except OSError:
             continue
     return None
+
+
+SCRIPTS_INSTALACION = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts_instalacion')
+
+
+def poner_al_dia_scripts(inst):
+    """El actualizador vive en la carpeta del programa, que las actualizaciones de módulos no tocan:
+    al arrancar se reemplaza por la versión que viene en este módulo (así también se actualiza solo)."""
+    if not inst or not os.path.isdir(SCRIPTS_INSTALACION):
+        return
+    for nombre in os.listdir(SCRIPTS_INSTALACION):
+        origen = os.path.join(SCRIPTS_INSTALACION, nombre)
+        destino = os.path.join(inst['InstallDir'], 'scripts', nombre)
+        try:
+            if not os.path.exists(destino) or open(origen, 'rb').read() != open(destino, 'rb').read():
+                shutil.copyfile(origen, destino)
+                _logger.info('Script de la instalación puesto al día: %s', nombre)
+        except OSError:
+            _logger.warning('No se pudo poner al día el script %s', nombre, exc_info=True)
+
+
+def estado_actualizacion():
+    p = _producto()
+    inst = _instalacion(p.get('id') or 'TiendaPos')
+    res = {'instalado': bool(inst), 'version_instalada': (inst or {}).get('Version') or p.get('version') or '',
+           'producto': p.get('nombre') or 'Tienda Pos', 'estado': 'desconocido', 'mensaje': '', 'porcentaje': 0}
+    if inst:
+        try:
+            with open(os.path.join(inst['DataDir'], 'registros', 'actualizacion_estado.json'), encoding='utf-8-sig') as f:
+                e = json.load(f)
+            res.update({k: e.get(k) for k in ('estado', 'mensaje', 'version_nueva', 'fecha', 'porcentaje') if k in e})
+        except (OSError, ValueError):
+            pass
+    return res
 
 
 def _version(v):
@@ -114,18 +149,24 @@ class TiendaActualizaciones(models.TransientModel):
     @api.model
     def _version_publicada(self, url):
         """Devuelve (versión, error). Solo consulta: no instala nada."""
+        datos, error = self._publicada(url)
+        return (datos.get('version') or '', error)
+
+    @api.model
+    def _publicada(self, url):
+        """Devuelve (datos de version.json, error)."""
         if not url:
-            return '', _('No hay una dirección de actualizaciones configurada.')
+            return {}, _('No hay una dirección de actualizaciones configurada.')
         try:
             with urllib.request.urlopen(url + '/version.json', timeout=10) as r:
-                return json.loads(r.read().decode('utf-8')).get('version') or '', ''
+                return json.loads(r.read().decode('utf-8')), ''
         except urllib.error.HTTPError as e:
             if e.code == 404:
-                return '', _('Todavía no hay versiones publicadas.')
-            return '', _('El servidor de actualizaciones respondió con un error (%s).', e.code)
+                return {}, _('Todavía no hay versiones publicadas.')
+            return {}, _('El servidor de actualizaciones respondió con un error (%s).', e.code)
         except Exception:  # noqa: BLE001 - sin internet
             _logger.info('No se pudo consultar la versión publicada', exc_info=True)
-            return '', _('No hay conexión a internet o el servidor de actualizaciones no responde.')
+            return {}, _('No hay conexión a internet o el servidor de actualizaciones no responde.')
 
     def _reabrir(self):
         return {'type': 'ir.actions.act_window', 'res_model': self._name, 'res_id': self.id,
@@ -137,10 +178,20 @@ class TiendaActualizaciones(models.TransientModel):
         p = _producto()
         inst = _instalacion(p.get('id') or 'TiendaPos')
         actual = (inst or {}).get('Version') or p.get('version') or ''
-        nueva, error = self._version_publicada(self._url_actualizaciones(inst))
+        url = self._url_actualizaciones(inst)
+        publicada, error = self._publicada(url)
+        nueva = publicada.get('version') or ''
         ahora = fields.Datetime.context_timestamp(self, fields.Datetime.now()).strftime('%Y-%m-%d %H:%M')
         if error:
             self.write({'estado': 'sin_conexion', 'mensaje': error, 'fecha': ahora, 'version_nueva': False})
+        elif nueva and _version(nueva) > _version(actual) and inst and (
+                (publicada.get('librerias') and inst.get('Librerias') and publicada['librerias'] != inst['Librerias'])
+                or (publicada.get('python') and inst.get('PythonVersion') and publicada['python'] != inst['PythonVersion'])):
+            pagina = url.replace('/releases/latest/download', '/releases/latest')
+            self.write({'estado': 'instalador', 'version_nueva': nueva, 'fecha': ahora,
+                        'mensaje': _('La versión %(v)s trae componentes nuevos y se instala con el instalador completo: '
+                                     'descárgalo de %(p)s y córrelo en este computador. Se conservan todos los datos.',
+                                     v=nueva, p=pagina)})
         elif nueva and _version(nueva) > _version(actual):
             self.write({'estado': 'disponible', 'version_nueva': nueva, 'fecha': ahora,
                         'mensaje': _('Hay una versión nueva: %s. Dale "Instalar ahora" o se instala sola esta madrugada.', nueva)
@@ -158,14 +209,23 @@ class TiendaActualizaciones(models.TransientModel):
         # El nombre con el que se creó la tarea (no cambia aunque después se le cambie el nombre al producto)
         tarea = inst.get('Tarea') or '%s - actualizaciones' % (p.get('nombre') or 'Tienda Pos')
         # La tarea programada corre aparte del programa: puede detenerlo, actualizarlo y volverlo a prender.
+        # La pantalla de progreso arranca en "buscando" (el actualizador escribe su estado al empezar)
+        try:
+            with open(os.path.join(inst['DataDir'], 'registros', 'actualizacion_estado.json'), 'w', encoding='utf-8') as f:
+                json.dump({'estado': 'buscando', 'mensaje': _('Buscando una versión nueva...'), 'porcentaje': 3,
+                           'version_nueva': self.version_nueva or '', 'fecha': ''}, f, ensure_ascii=False)
+        except OSError:
+            pass
         r = subprocess.run(['schtasks.exe', '/Run', '/TN', tarea], capture_output=True, text=True,
                            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         if r.returncode != 0:
             raise UserError(_('No se pudo iniciar la búsqueda de actualizaciones:\n%s', (r.stderr or r.stdout).strip()))
-        return {
-            'type': 'ir.actions.client', 'tag': 'display_notification',
-            'params': {'type': 'info', 'sticky': True, 'title': _('Buscando actualizaciones'),
-                       'message': _('Si hay una versión nueva se instala sola: el programa se cierra y vuelve '
-                                    'a abrir en unos minutos. Si estás vendiendo, termina la venta primero. '
-                                    'Abre esta pantalla otra vez para ver cómo va.')},
-        }
+        return {'type': 'ir.actions.client', 'tag': 'tienda_actualizando', 'target': 'main',
+                'name': _('Actualizando')}
+
+    def _register_hook(self):
+        super()._register_hook()
+        try:
+            poner_al_dia_scripts(_instalacion(_producto().get('id') or 'TiendaPos'))
+        except Exception:  # noqa: BLE001 - nunca impedir que arranque el programa por esto
+            _logger.exception('No se pudieron poner al día los scripts de la instalación')
