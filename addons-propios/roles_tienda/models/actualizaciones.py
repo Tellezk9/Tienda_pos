@@ -45,7 +45,7 @@ def _instalacion(id_producto):
             with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\%s' % id_producto, 0,
                                 winreg.KEY_READ | vista) as k:
                 datos = {}
-                for nombre in ('InstallDir', 'DataDir', 'Version'):
+                for nombre in ('InstallDir', 'DataDir', 'Version', 'Tarea'):
                     try:
                         datos[nombre] = winreg.QueryValueEx(k, nombre)[0]
                     except OSError:
@@ -152,9 +152,11 @@ class TiendaActualizaciones(models.TransientModel):
 
     def action_buscar(self):
         p = _producto()
-        if not _instalacion(p.get('id') or 'TiendaPos'):
+        inst = _instalacion(p.get('id') or 'TiendaPos')
+        if not inst:
             raise UserError(_('Este equipo no tiene el programa instalado con el instalador.'))
-        tarea = '%s - actualizaciones' % (p.get('nombre') or 'Tienda Pos')
+        # El nombre con el que se creó la tarea (no cambia aunque después se le cambie el nombre al producto)
+        tarea = inst.get('Tarea') or '%s - actualizaciones' % (p.get('nombre') or 'Tienda Pos')
         # La tarea programada corre aparte del programa: puede detenerlo, actualizarlo y volverlo a prender.
         r = subprocess.run(['schtasks.exe', '/Run', '/TN', tarea], capture_output=True, text=True,
                            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))

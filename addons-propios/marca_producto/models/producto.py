@@ -27,6 +27,10 @@ class IrConfigParameter(models.Model):
         sudo = self.sudo()
         if sudo.get_param('web.web_app_name') != nombre:
             sudo.set_param('web.web_app_name', nombre)   # nombre de la app instalada (manifiesto)
+        # El bot interno del chat ("OdooBot") aparece en el historial de los registros
+        bot = self.env.ref('base.partner_root', raise_if_not_found=False)
+        if bot and 'Odoo' in (bot.sudo().name or ''):
+            bot.sudo().name = 'Asistente'
 
     def _register_hook(self):
         super()._register_hook()

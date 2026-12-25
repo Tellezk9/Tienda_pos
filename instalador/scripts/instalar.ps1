@@ -299,7 +299,8 @@ switch ($Paso) {
     New-Item -Path $k -Force | Out-Null
     $info = Get-Content (Join-Path $App 'componentes\version.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $valores = @{ InstallDir = $App; DataDir = $Datos; PuertoWeb = "$PuertoWeb"; PuertoBD = "$PuertoBD"; PythonVersion = $info.python;
-                  PgVersion = $PG_VERSION; Version = $info.version; Motor = $info.motor; Librerias = $info.librerias }
+                  PgVersion = $PG_VERSION; Version = $info.version; Motor = $info.motor; Librerias = $info.librerias
+                  Tarea = "$Producto - actualizaciones" }
     foreach ($n in $valores.Keys) { Set-ItemProperty -Path $k -Name $n -Value $valores[$n] }
     # Instalaciones hechas con el instalador anterior quedaron en la parte de 32 bits del registro.
     Remove-Item -Path "HKLM:\SOFTWARE\WOW6432Node\$Id" -Recurse -Force -ErrorAction SilentlyContinue
