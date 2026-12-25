@@ -3,7 +3,7 @@
     'version': '19.0.1.0.0',
     'summary': 'Logo, colores, fuente e ícono propios de cada empresa en el POS, el ticket y el inicio de sesión',
     'category': 'Point of Sale',
-    'license': 'LGPL-3',
+    'license': 'Other proprietary',
     'depends': ['point_of_sale', 'web'],
     'data': [
         'views/res_company_views.xml',

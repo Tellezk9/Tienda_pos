@@ -134,6 +134,7 @@
           <div class="dos">
             <div><label for="dueno_clave">Contraseña <small>(mínimo 8)</small></label><input type="password" id="dueno_clave" autocomplete="new-password"><div class="err" data-err="dueno_clave"></div></div>
             <div><label for="dueno_clave2">Repetir contraseña</label><input type="password" id="dueno_clave2" autocomplete="new-password"><div class="err" data-err="dueno_clave2"></div></div>
+            <div><label for="dueno_pin">PIN para abrir la caja <small>(4 a 6 números)</small></label><input type="password" id="dueno_pin" inputmode="numeric" maxlength="6" autocomplete="off"><div class="err" data-err="dueno_pin"></div></div>
           </div>
           <label for="codigo_cliente">Código de cliente <small>(opcional; te lo da tu proveedor)</small></label>
           <input type="text" id="codigo_cliente">
@@ -245,7 +246,7 @@
     limpiarErrores();
     const datos = {};
     ['negocio', 'nit', 'telefono', 'ciudad', 'direccion', 'color_principal', 'color_secundario', 'color_texto', 'color_fondo',
-     'dueno_nombre', 'dueno_correo', 'dueno_clave', 'dueno_clave2', 'codigo_cliente'].forEach(id => datos[id] = $(id).value);
+     'dueno_nombre', 'dueno_correo', 'dueno_clave', 'dueno_clave2', 'dueno_pin', 'codigo_cliente'].forEach(id => datos[id] = $(id).value);
     datos.logo = logoData;
     $('crear').disabled = true;
     try {

@@ -8,7 +8,7 @@ Soporta productos simples y variables (variaciones), y pedidos con estados confi
 """,
     'category': 'Sales/Point of Sale',
     'author': 'Equipo POS',
-    'license': 'LGPL-3',
+    'license': 'Other proprietary',
     'depends': ['tienda_online'],
     'data': ['views/shop_store_views.xml'],
     'installable': True,

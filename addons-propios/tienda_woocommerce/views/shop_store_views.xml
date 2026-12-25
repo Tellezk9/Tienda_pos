@@ -8,11 +8,13 @@
             <xpath expr="//group[@name='connection']" position="inside">
                 <field name="woo_consumer_key" password="True" invisible="provider != 'woocommerce'"/>
                 <field name="woo_consumer_secret" password="True" invisible="provider != 'woocommerce'"/>
-                <div colspan="2" class="text-muted" invisible="provider != 'woocommerce'">
-                    En WordPress: WooCommerce → Ajustes → Avanzado → API REST → Añadir clave, con permisos de Lectura/Escritura.
+                <div colspan="2" class="text-muted small" invisible="provider != 'woocommerce'">
+                    Para sacar la clave y el secreto: en WordPress entra a <b>WooCommerce → Ajustes → Avanzado → API REST →
+                    Añadir clave</b>, ponle una descripción (ej. "Tienda Pos"), en Permisos elige <b>Lectura/Escritura</b> y
+                    dale <b>Generar clave de API</b>. Copia los dos códigos aquí.
                 </div>
             </xpath>
-            <xpath expr="//field[@name='import_orders']" position="after">
+            <xpath expr="//group[@name='pedidos']" position="inside">
                 <field name="woo_order_statuses" invisible="provider != 'woocommerce' or not import_orders"/>
                 <field name="woo_release_statuses" invisible="provider != 'woocommerce' or not import_orders"/>
             </xpath>

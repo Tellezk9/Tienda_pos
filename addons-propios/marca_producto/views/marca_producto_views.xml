@@ -11,7 +11,7 @@
         </xpath>
     </template>
 
-    <!-- Inicio de sesión: sin "Powered by Odoo" ni enlace a bases de datos -->
+    <!-- Inicio de sesión: sin la marca del motor ni enlace a bases de datos -->
     <template id="login_layout" inherit_id="web.login_layout" name="Producto: inicio de sesión">
         <xpath expr="//div[@t-if='not disable_footer']" position="replace">
             <div class="text-center small mt-4 pt-3 border-top text-muted" t-if="not disable_footer">Tienda Pos</div>

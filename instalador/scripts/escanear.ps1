@@ -23,6 +23,7 @@ function Puerto-Libre([int]$puerto) {
 
 # --- Instalación anterior de este mismo producto
 $previa = Get-ItemProperty -Path "HKLM:\SOFTWARE\$Id" -ErrorAction SilentlyContinue
+if (-not $previa) { $previa = Get-ItemProperty -Path "HKLM:\SOFTWARE\WOW6432Node\$Id" -ErrorAction SilentlyContinue }
 $esActualizacion = [bool]$previa
 $ini['actualizacion'] = [int]$esActualizacion
 
@@ -72,6 +73,7 @@ $lineas.Add('SE VA A INSTALAR')
 
 # --- Componente de Microsoft (Visual C++ 2015-2022)
 $vc = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64' -ErrorAction SilentlyContinue
+if (-not $vc) { $vc = Get-ItemProperty -Path 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64' -ErrorAction SilentlyContinue }
 $vcOk = $vc -and $vc.Installed -eq 1 -and [int]$vc.Minor -ge 30
 $ini['instalar_vc'] = [int](-not $vcOk)
 if ($vcOk) { $lineas.Add(('  [ya está]  Componentes de Microsoft Visual C++ {0}.{1}' -f $vc.Major, $vc.Minor)) }

@@ -171,32 +171,45 @@
                     </div>
                     <div class="oe_title"><h1><field name="name"/></h1></div>
                     <group>
-                        <group string="Conexión" name="connection">
+                        <group string="1. Conectar la tienda" name="connection">
                             <field name="provider"/>
                             <field name="url" placeholder="https://mitienda.com"/>
                         </group>
-                        <group string="Qué sincronizar">
-                            <field name="warehouse_id"/>
+                        <group string="2. Qué hacer entre el POS y la tienda" name="sync">
                             <field name="sync_stock"/>
-                            <field name="sync_price"/>
                             <field name="import_orders"/>
-                        </group>
-                        <group string="Catálogo" name="catalog">
-                            <field name="prices_include_tax"/>
-                            <field name="import_tax_id" options="{'no_create': True}"/>
-                            <field name="import_stock"/>
-                            <field name="export_status"/>
                             <field name="publicar_nuevos"/>
-                            <field name="sku_prefix"/>
-                            <field name="active" invisible="1"/>
-                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="sync_price"/>
                         </group>
                     </group>
-                    <group string="Estado">
-                        <field name="last_sync"/>
-                        <field name="last_order_sync"/>
-                        <field name="last_error" invisible="not last_error"/>
-                    </group>
+                    <div class="text-muted mb-3">
+                        Después de llenar esto: <b>Guardar</b>, <b>Probar conexión</b> y <b>Vincular productos por SKU</b>.
+                    </div>
+                    <notebook>
+                        <page string="Estado" name="estado">
+                            <group>
+                                <field name="last_sync"/>
+                                <field name="last_order_sync"/>
+                                <field name="last_error" invisible="not last_error"/>
+                            </group>
+                        </page>
+                        <page string="Opciones avanzadas" name="avanzado">
+                            <p class="text-muted">Normalmente no hay que cambiar nada aquí.</p>
+                            <group>
+                                <group string="Pedidos" name="pedidos"/>
+                                <group string="Productos e impuestos" name="catalog">
+                                    <field name="prices_include_tax"/>
+                                    <field name="import_tax_id" options="{'no_create': True}"/>
+                                    <field name="import_stock"/>
+                                    <field name="export_status"/>
+                                    <field name="sku_prefix"/>
+                                    <field name="warehouse_id" groups="stock.group_stock_multi_warehouses"/>
+                                    <field name="active" invisible="1"/>
+                                    <field name="company_id" groups="base.group_multi_company"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>

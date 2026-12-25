@@ -45,7 +45,7 @@ class ProductProduct(models.Model):
 
     def _fe_code(self):
         self.ensure_one()
-        return self.default_code or self.barcode or f'ODOO{self.id}'
+        return self.default_code or self.barcode or f'POS{self.id}'
 
     def _fe_key(self, provider, company):
         return f'{provider}:{company.id}'

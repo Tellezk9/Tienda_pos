@@ -12,7 +12,7 @@ from .fe_adapter import FeConfigError, FeError
 
 _logger = logging.getLogger(__name__)
 
-# Tipo de identificación de Odoo (l10n_co_document_code) -> código DIAN (tabla 13.2.1 del anexo técnico)
+# Tipo de identificación del motor (l10n_co_document_code) -> código DIAN (tabla 13.2.1 del anexo técnico)
 ID_TYPES = {
     'rut': '31', 'national_citizen_id': '13', 'civil_registration': '11', 'id_card': '12',
     'foreign_colombian_card': '21', 'foreign_resident_card': '22', 'passport': '41',

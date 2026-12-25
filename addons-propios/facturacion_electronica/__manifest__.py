@@ -16,7 +16,7 @@ El proveedor se elige en Ajustes. Cada proveedor es un módulo adaptador aparte
 """,
     'category': 'Sales/Point of Sale',
     'author': 'Equipo POS',
-    'license': 'LGPL-3',
+    'license': 'Other proprietary',
     'depends': ['point_of_sale', 'l10n_co'],
     'data': [
         'security/ir.model.access.csv',
@@ -27,6 +27,7 @@ El proveedor se elige en Ajustes. Cada proveedor es un módulo adaptador aparte
         'views/res_config_settings_views.xml',
         'views/pos_views.xml',
         'views/menus.xml',
+        'views/fe_ajustes_views.xml',
     ],
     'installable': True,
     'application': False,

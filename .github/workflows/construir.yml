@@ -37,7 +37,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: instalador/cache
-          key: descargas-${{ hashFiles('instalador/odoo.json', 'instalador/odoo_sparse.txt', 'instalador/construir.py') }}
+          key: descargas-${{ hashFiles('instalador/motor.json', 'instalador/motor_partes.txt', 'instalador/construir.py') }}
 
       - name: Compilar
         env:
@@ -54,7 +54,7 @@ jobs:
           files: instalador/salida/*
           make_latest: true
           generate_release_notes: true
-          # Si el código es privado, publica en un repositorio público solo para descargas:
+          # Por ahora se publica en este mismo repositorio (público). Para publicar en otro:
           # repository: Tellezk9/Tienda_pos_descargas
           # token: ${{ secrets.TOKEN_DESCARGAS }}
 

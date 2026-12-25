@@ -6,7 +6,7 @@
 Importador pensado para cargar una tienda completa en un paso:
 
 * Plantilla de Excel descargable con las columnas en español.
-* Precio de venta con IVA incluido (como se maneja en Colombia): se convierte solo al precio sin IVA que usa Odoo.
+* Precio de venta con IVA incluido (como se maneja en Colombia): se convierte solo al precio sin IVA que usa el sistema.
 * IVA por porcentaje (0, 5, 19): busca el impuesto colombiano correspondiente.
 * Crea categorías, marca los productos para la caja y fija el stock inicial en la bodega.
 * Productos por peso (kg) para frutas, carnes, etc.
@@ -15,7 +15,7 @@ Importador pensado para cargar una tienda completa en un paso:
 """,
     'category': 'Sales/Point of Sale',
     'author': 'Equipo POS',
-    'license': 'LGPL-3',
+    'license': 'Other proprietary',
     'depends': ['point_of_sale', 'stock', 'l10n_co'],
     'external_dependencies': {'python': ['openpyxl']},
     'data': [

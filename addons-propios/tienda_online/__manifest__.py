@@ -14,7 +14,7 @@ Cada plataforma es un módulo adaptador aparte (por ejemplo tienda_woocommerce).
 """,
     'category': 'Sales/Point of Sale',
     'author': 'Equipo POS',
-    'license': 'LGPL-3',
+    'license': 'Other proprietary',
     'depends': ['stock', 'point_of_sale'],
     'data': [
         'security/ir.model.access.csv',

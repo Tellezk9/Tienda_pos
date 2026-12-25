@@ -30,9 +30,9 @@ def _readable_on(color):
 class ResCompany(models.Model):
     _inherit = 'res.company'
 
-    # primary_color y secondary_color ya existen en Odoo (los usan también las facturas impresas).
-    marca_color_texto = fields.Char('Color del texto', help='Color de los títulos y textos principales. Vacío = el de Odoo.')
-    marca_color_fondo = fields.Char('Color de fondo', help='Fondo de la caja y de la pantalla de inicio. Vacío = el de Odoo.')
+    # primary_color y secondary_color ya existen en el motor (los usan también las facturas impresas).
+    marca_color_texto = fields.Char('Color del texto', help='Color de los títulos y textos principales. Vacío = el color normal.')
+    marca_color_fondo = fields.Char('Color de fondo', help='Fondo de la caja y de la pantalla de inicio. Vacío = el color normal.')
     marca_nombre_app = fields.Char(
         'Nombre de la app',
         help='Nombre que se ve en la pestaña del navegador y al instalar la caja como app. Vacío = nombre de la empresa.')
@@ -40,7 +40,7 @@ class ResCompany(models.Model):
         'Ícono de la app', max_width=512, max_height=512,
         help='Imagen cuadrada para el ícono de la app instalada y la pestaña. Vacío = se usa el logo.')
     marca_fuente = fields.Binary('Archivo de la fuente', attachment=True,
-                                 help='Archivo .woff2, .woff, .ttf u .otf. Vacío = la fuente de Odoo.')
+                                 help='Archivo .woff2, .woff, .ttf u .otf. Vacío = la fuente normal.')
     marca_fuente_nombre = fields.Char('Nombre del archivo de fuente')
     marca_categorias = fields.Boolean(
         'Categorías con el color de la marca', default=True,

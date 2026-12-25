@@ -122,6 +122,9 @@ class Bienvenida(http.Controller):
             errores['dueno_clave'] = 'La contraseña debe tener al menos 8 caracteres.'
         elif clave != (d.get('dueno_clave2') or ''):
             errores['dueno_clave2'] = 'Las contraseñas no coinciden.'
+        pin = (d.get('dueno_pin') or '').strip()
+        if pin and not (pin.isdigit() and 4 <= len(pin) <= 6):
+            errores['dueno_pin'] = 'El PIN debe tener de 4 a 6 números.'
         for key in ('color_principal', 'color_secundario', 'color_texto', 'color_fondo'):
             if d.get(key) and not HEX.match(d[key]):
                 errores[key] = 'Color inválido.'
@@ -146,7 +149,7 @@ class Bienvenida(http.Controller):
             'direccion': (d.get('direccion') or '').strip(), 'correo': correo,
             'color_principal': d.get('color_principal'), 'color_secundario': d.get('color_secundario'),
             'color_texto': d.get('color_texto'), 'color_fondo': d.get('color_fondo'),
-            'logo': logo or False, 'dueno_nombre': dueno_nombre, 'dueno_correo': correo, 'dueno_clave': clave,
+            'logo': logo or False, 'dueno_nombre': dueno_nombre, 'dueno_correo': correo, 'dueno_clave': clave, 'dueno_pin': pin,
             'codigo_cliente': (d.get('codigo_cliente') or '').strip(),
         }
         if not creador.iniciar(datos):
@@ -186,7 +189,7 @@ class DatabaseBienvenida(Database):
 
     @http.route()
     def selector(self, **kw):
-        # Sin ninguna tienda creada, en vez de la pantalla técnica de Odoo se abre el asistente.
+        # Sin ninguna tienda creada, en vez de la pantalla técnica del motor se abre el asistente.
         if not _hay_tienda() and _es_local():
             return request.redirect('/bienvenida', 303)
         return super().selector(**kw)

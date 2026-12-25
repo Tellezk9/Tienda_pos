@@ -26,23 +26,25 @@ class ShopStore(models.Model):
         help='Si la tienda muestra el precio final al cliente (lo normal en Colombia), al traer productos el POS '
              'separa el IVA, y al publicar precios los envía con IVA incluido.')
     import_tax_id = fields.Many2one(
-        'account.tax', 'IVA de los productos traídos',
+        'account.tax', 'IVA de los productos que se traen',
         domain="[('type_tax_use', '=', 'sale'), ('company_id', '=', company_id)]",
         default=lambda self: self.env.company.account_sale_tax_id,
         help='Impuesto que se pone a los productos que se crean en el POS desde la tienda. '
              'Arranca con el impuesto de venta por defecto de la empresa. Vacío = sin impuesto.')
     import_stock = fields.Boolean(
-        'Tomar el stock de la tienda al traer productos', default=True,
+        'Al traer productos, usar las cantidades de la tienda', default=True,
         help='Si la tienda controla el stock de ese producto, el POS arranca con esa cantidad. '
              'Desde ahí el POS manda en el inventario.')
     export_status = fields.Selection(
         [('draft', 'Borrador (revisar antes de publicar)'), ('publish', 'Publicado de una vez')],
-        'Productos publicados desde el POS quedan como', default='draft')
+        'Productos que el POS sube a la tienda quedan', default='draft',
+        help='Borrador: aparecen en WordPress para que les pongas fotos y descripción antes de que los vean los clientes.')
     publicar_nuevos = fields.Boolean(
-        'Productos nuevos del POS van a la tienda', default=True,
+        'Subir a la tienda los productos nuevos del POS', default=True,
         help='Al crear un producto en el POS, la casilla "Publicar en la tienda online" viene marcada.')
-    sku_prefix = fields.Char('Prefijo para SKU nuevos', default='WEB-',
-                             help='Productos de la tienda sin SKU reciben uno con este prefijo y su id.')
+    sku_prefix = fields.Char('Inicio de los códigos (SKU) nuevos', default='WEB-',
+                             help='El SKU es el código que une un producto del POS con el de la tienda. Los productos de la '
+                                  'tienda que no tienen uno reciben uno nuevo que empieza así (ej. WEB-123).')
     comparison_file = fields.Binary(attachment=False, readonly=True)
     comparison_filename = fields.Char(readonly=True)
 

@@ -31,6 +31,7 @@ try {
     }
     $sec = Get-Content $secArchivo -Raw -Encoding UTF8 | ConvertFrom-Json
     $reg = Get-ItemProperty -Path "HKLM:\SOFTWARE\$Id" -ErrorAction SilentlyContinue
+    if (-not $reg) { $reg = Get-ItemProperty -Path "HKLM:\SOFTWARE\WOW6432Node\$Id" -ErrorAction SilentlyContinue }
     $puerto = if ($reg -and $reg.PuertoBD) { [string]$reg.PuertoBD } else { '5440' }
 
     # El programa se detiene para que la copia quede consistente; la base de datos tiene que estar prendida.
@@ -56,7 +57,7 @@ try {
         $codigo = $LASTEXITCODE
         $ErrorActionPreference = 'Stop'
         if ($codigo -ne 0) { throw "No se pudo copiar la base $db (código $codigo)." }
-        # Fotos de productos, logos y archivos adjuntos (Odoo los guarda fuera de la base)
+        # Fotos de productos, logos y archivos adjuntos (se guardan fuera de la base)
         $archivos = Join-Path $Datos "datos\filestore\$db"
         if (Test-Path $archivos) {
             Anotar "Copiando fotos y archivos de $db..."

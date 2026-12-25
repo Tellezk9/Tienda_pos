@@ -11,6 +11,10 @@ class ProductProduct(models.Model):
     shop_synced_qty = fields.Integer('Stock publicado', default=-1, copy=False, readonly=True)
     shop_synced_price = fields.Float('Precio publicado', default=-1, copy=False, readonly=True)
 
+    def action_publicar_ahora(self):
+        # La ficha de variantes hereda el botón de la plantilla: se publica la plantilla.
+        return self.product_tmpl_id.action_publicar_ahora()
+
 
 class StockMove(models.Model):
     _inherit = 'stock.move'

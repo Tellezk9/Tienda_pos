@@ -53,7 +53,7 @@ class MarcaController(http.Controller):
                 data = f.read()
         try:
             image = image_process(data, size=(size, size), expand=True)
-        except Exception:  # noqa: BLE001 - imagen dañada: el ícono de Odoo
+        except Exception:  # noqa: BLE001 - imagen dañada: el ícono por defecto
             with file_open('web/static/img/odoo-icon-192x192.png', 'rb') as f:
                 image = f.read()
         return request.make_response(image, [('Content-Type', 'image/png')] + CACHE)

@@ -11,6 +11,7 @@ $Aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
 $cfg = Get-Content (Join-Path $Aqui 'actualizaciones.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $Id = $cfg.id
 $reg = Get-ItemProperty -Path "HKLM:\SOFTWARE\$Id" -ErrorAction SilentlyContinue
+if (-not $reg) { $reg = Get-ItemProperty -Path "HKLM:\SOFTWARE\WOW6432Node\$Id" -ErrorAction SilentlyContinue }
 if (-not $reg) { exit 0 }
 $App = $reg.InstallDir; $Datos = $reg.DataDir
 $Log = Join-Path $Datos 'registros\actualizaciones.log'
@@ -21,6 +22,18 @@ $Trabajo = Join-Path $Datos 'actualizacion'
 $Respaldos = Join-Path $Datos 'respaldos'
 
 function Escribir([string]$t) { Add-Content -Path $Log -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $t" -Encoding UTF8 }
+# Lo que muestra la pantalla "Actualizaciones" dentro del programa.
+$EstadoArchivo = Join-Path $Datos 'registros\actualizacion_estado.json'
+function Estado([string]$estado, [string]$mensaje, [string]$nueva = '') {
+    $o = [ordered]@{ estado = $estado; mensaje = $mensaje; version_nueva = $nueva; fecha = (Get-Date -Format 'yyyy-MM-dd HH:mm') }
+    try { [IO.File]::WriteAllText($EstadoArchivo, ($o | ConvertTo-Json), (New-Object Text.UTF8Encoding($false))) } catch { }
+}
+# El puerto real de la base de datos (manda sobre el del registro de Windows)
+$confPg = Join-Path $Datos 'basedatos\postgresql.conf'
+if (Test-Path $confPg) {
+    $m = Select-String -Path $confPg -Pattern '^\s*port\s*=\s*(\d+)' | Select-Object -Last 1
+    if ($m) { $reg | Add-Member -NotePropertyName PuertoBD -NotePropertyValue $m.Matches[0].Groups[1].Value -Force }
+}
 function Ejecutar([string]$exe, [string[]]$argumentos, [string]$que) {
     $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     try { & $exe @argumentos 2>&1 | ForEach-Object { Add-Content -Path $Log -Value ("    " + $_.ToString()) -Encoding UTF8 }; $c = $LASTEXITCODE }
@@ -46,27 +59,30 @@ if (-not $cfg.url) { exit 0 }   # sin dirección de actualizaciones configurada
 $mutex = New-Object System.Threading.Mutex($false, "Global\$Id-actualizar")
 if (-not $mutex.WaitOne(0)) { exit 0 }
 try {
+    Estado 'buscando' 'Buscando actualizaciones...'
     New-Item -ItemType Directory -Force -Path $Trabajo, $Respaldos | Out-Null
     $base = $cfg.url.TrimEnd('/') + '/'
     $vj = Join-Path $Trabajo 'version.json'; $vs = "$vj.sig"
     try { Bajar ($base + 'version.json') $vj; Bajar ($base + 'version.json.sig') $vs }
-    catch { Escribir "Sin conexión con el servidor de actualizaciones: $($_.Exception.Message)"; exit 0 }
+    catch { Escribir "Sin conexión con el servidor de actualizaciones: $($_.Exception.Message)"; Estado 'sin_conexion' 'No hay conexión con el servidor de actualizaciones. Se vuelve a intentar sola.'; exit 0 }
 
     $bytes = [System.IO.File]::ReadAllBytes($vj)
     $firma = [Convert]::FromBase64String(([System.IO.File]::ReadAllText($vs)).Trim())
-    if (-not (Firma-Valida $bytes $firma)) { Escribir 'ALERTA: la firma de version.json no es válida. No se actualiza.'; exit 0 }
+    if (-not (Firma-Valida $bytes $firma)) { Escribir 'ALERTA: la firma de version.json no es válida. No se actualiza.'; Estado 'error' 'La actualización publicada no tiene una firma válida: no se instaló.'; exit 0 }
     $v = [System.Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
     if ($v.id -ne $Id) { Escribir 'El paquete es de otro producto. No se actualiza.'; exit 0 }
 
     $actual = [version]$reg.Version; $nueva = [version]$v.version
-    if ($nueva -le $actual -and -not $Forzar) { exit 0 }
+    if ($nueva -le $actual -and -not $Forzar) { Estado 'al_dia' "Tienes la última versión ($actual)."; exit 0 }
     if ($v.python -ne $reg.PythonVersion -or $v.librerias -ne $reg.Librerias) {
         Escribir "La versión $($v.version) necesita el instalador completo (cambian Python o librerías). Se avisa y no se aplica sola."
+        Estado 'instalador' "La versión $($v.version) necesita el instalador completo. Descárgalo y córrelo en este computador: se conservan todos los datos." $v.version
         exit 0
     }
     $completa = ($v.motor -ne $reg.Motor)
     $paquete = if ($completa) { $v.paquete_completo } else { $v.paquete_modulos }
     Escribir "Actualizando $actual -> $nueva ($(if ($completa) { 'motor y módulos' } else { 'módulos' }))"
+    Estado 'actualizando' "Instalando la versión $nueva. El programa se reinicia solo en unos minutos." $v.version
 
     $zip = Join-Path $Trabajo $paquete.archivo
     Bajar ($base + $paquete.archivo) $zip
@@ -112,6 +128,7 @@ try {
         Set-ItemProperty -Path "HKLM:\SOFTWARE\$Id" -Name Version -Value $v.version
         Set-ItemProperty -Path "HKLM:\SOFTWARE\$Id" -Name Motor -Value $v.motor
         Escribir "Listo: versión $($v.version) instalada."
+        Estado 'actualizado' "Versión $($v.version) instalada." $v.version
     } catch {
         Escribir "FALLÓ: $($_.Exception.Message). Volviendo a la versión anterior..."
         Stop-Service -Name $Id -Force -ErrorAction SilentlyContinue
@@ -129,9 +146,11 @@ try {
         }
         Start-Service -Name $Id -ErrorAction SilentlyContinue
         Escribir 'Se volvió a la versión anterior.'
+        Estado 'error' "La versión $($v.version) no se pudo instalar y se volvió a la anterior. Tus datos están intactos." $v.version
     }
 } catch {
     Escribir "ERROR: $($_.Exception.Message)"
+    Estado 'error' "No se pudo actualizar: $($_.Exception.Message)"
     if (-not (Get-Service -Name $Id -ErrorAction SilentlyContinue | Where-Object Status -eq 'Running')) { Start-Service -Name $Id -ErrorAction SilentlyContinue }
 } finally {
     Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue

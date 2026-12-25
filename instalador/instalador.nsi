@@ -22,7 +22,9 @@ Unicode true
 !endif
 !define REG_APP "SOFTWARE\${ID}"
 !define REG_DESINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\${ID}"
-!define PS 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File'
+; El instalador es de 32 bits: con "Sysnative" corre el PowerShell de 64 bits (si no, Windows guarda
+; los datos en la parte de 32 bits del registro y el programa no los encuentra).
+!define PS '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File'
 
 Name "${PRODUCTO}"
 !ifndef SALIDA
@@ -72,6 +74,8 @@ Var vCorreo
 Var vClave
 Var vClave2
 Var vUsuario
+Var hPin
+Var vPin
 Var Modo
 Var hModoPrincipal
 Var hModoCaja
@@ -331,6 +335,12 @@ SectionEnd
 Function PaginaModo
   ; Si ya está instalado como principal, es una actualización: no se pregunta.
   ReadRegStr $0 HKLM "${REG_APP}" "InstallDir"
+  ${If} $0 == ""
+    ; Instalaciones hechas con la versión anterior del instalador quedaron en la parte de 32 bits
+    SetRegView 32
+    ReadRegStr $0 HKLM "${REG_APP}" "InstallDir"
+    SetRegView 64
+  ${EndIf}
   ${If} $0 != ""
     StrCpy $Modo "principal"
     Abort
@@ -591,7 +601,11 @@ Function PaginaDueno
   Pop $0
   ${NSD_CreatePassword} 36% 60u 64% 12u ""
   Pop $hClave2
-  ${NSD_CreateLabel} 0 84u 100% 40u "La contraseña debe tener al menos 8 caracteres. Guárdala bien: es la del dueño.$\r$\nLos cajeros no la necesitan: entran con un PIN que les creas en Mi tienda.$\r$\n$\r$\nAl darle Siguiente se crea la tienda. Tarda un par de minutos."
+  ${NSD_CreateLabel} 0 80u 34% 12u "PIN de la caja *"
+  Pop $0
+  ${NSD_CreatePassword} 36% 80u 30% 12u ""
+  Pop $hPin
+  ${NSD_CreateLabel} 0 98u 100% 40u "Contraseña: mínimo 8 caracteres, para entrar al programa. PIN: 4 a 6 números, para abrir la caja y vender. Los cajeros tendrán su propio PIN (se crean en Mi tienda).$\r$\nAl darle Siguiente se crea la tienda: tarda un par de minutos."
   Pop $0
   ${NSD_SetFocus} $hNombre
   nsDialogs::Show
@@ -602,6 +616,7 @@ Function PaginaDuenoSalir
   ${NSD_GetText} $hCorreo $vCorreo
   ${NSD_GetText} $hClave $vClave
   ${NSD_GetText} $hClave2 $vClave2
+  ${NSD_GetText} $hPin $vPin
   ${If} $vNombre == ""
   ${OrIf} $vCorreo == ""
     MessageBox MB_OK|MB_ICONEXCLAMATION "Escribe tu nombre y tu correo."
@@ -614,6 +629,12 @@ Function PaginaDuenoSalir
   ${EndIf}
   ${If} $vClave != $vClave2
     MessageBox MB_OK|MB_ICONEXCLAMATION "Las contraseñas no coinciden."
+    Abort
+  ${EndIf}
+  StrLen $0 $vPin
+  ${If} $0 < 4
+  ${OrIf} $0 > 6
+    MessageBox MB_OK|MB_ICONEXCLAMATION "El PIN de la caja debe tener de 4 a 6 números."
     Abort
   ${EndIf}
 
@@ -631,6 +652,7 @@ Function PaginaDuenoSalir
   WriteINIStr $1 "empresa" "dueno_correo" $vCorreo
   WriteINIStr $1 "empresa" "dueno_clave" $vClave
   WriteINIStr $1 "empresa" "dueno_clave2" $vClave2
+  WriteINIStr $1 "empresa" "dueno_pin" $vPin
   StrCpy $vClave ""
   StrCpy $vClave2 ""
   Delete "$PLUGINSDIR\resultado.ini"
@@ -750,6 +772,9 @@ Section "Uninstall"
   RMDir /r "$APPDATA\${PRODUCTO}"
   DeleteRegKey HKLM "${REG_DESINST}"
   DeleteRegKey HKLM "${REG_APP}"
+  SetRegView 32
+  DeleteRegKey HKLM "${REG_APP}"
+  SetRegView 64
 
   ${If} $R8 != ""
     MessageBox MB_OK|MB_ICONINFORMATION "${PRODUCTO} quedó desinstalado.$\r$\n$\r$\nLa copia de la tienda quedó en:$\r$\n$R8$\r$\n$\r$\nGuárdala: con ella se recupera todo si vuelves a instalar."

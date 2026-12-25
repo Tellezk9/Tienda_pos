@@ -18,15 +18,20 @@ class ShopStore(models.Model):
     provider = fields.Selection([], 'Plataforma', required=True)
     active = fields.Boolean(default=True)
     company_id = fields.Many2one('res.company', required=True, default=lambda s: s.env.company)
-    url = fields.Char('URL de la tienda', help='Ej: https://mitienda.com')
+    url = fields.Char('Dirección de WordPress', help='La dirección donde está instalado WordPress con WooCommerce. '
+                      'Normalmente es la misma de la tienda que ven los clientes. Ej: https://mitienda.com')
     warehouse_id = fields.Many2one(
         'stock.warehouse', 'Bodega', required=True,
         default=lambda s: s.env['stock.warehouse'].search([('company_id', '=', s.env.company.id)], limit=1),
-        help='Bodega cuyo stock disponible se publica en la tienda y de la que salen los pedidos online.')
-    sync_stock = fields.Boolean('Publicar inventario', default=True)
-    sync_price = fields.Boolean('Publicar precios', default=False,
-                                help='Publica el precio de venta con impuestos incluidos.')
-    import_orders = fields.Boolean('Traer pedidos', default=True)
+        help='De qué bodega sale el inventario que ve la tienda y de dónde se descuentan los pedidos online. '
+             'Solo importa si tienes varias bodegas.')
+    sync_stock = fields.Boolean('Mandar el inventario a la tienda', default=True,
+                                help='Cada venta en el POS actualiza las cantidades en la tienda online, para que no venda lo que ya no hay.')
+    sync_price = fields.Boolean('Mandar los precios a la tienda', default=False,
+                                help='Si cambias un precio en el POS, también cambia en la tienda (con IVA incluido). '
+                                     'Apagado: cada lado maneja sus precios.')
+    import_orders = fields.Boolean('Traer los pedidos de la tienda', default=True,
+                                   help='Lo que se vende en la tienda online se descuenta del inventario del POS y queda en "Pedidos online".')
     last_order_sync = fields.Datetime('Último pedido revisado')
     last_sync = fields.Datetime('Última sincronización', readonly=True)
     last_error = fields.Text('Último aviso', readonly=True)

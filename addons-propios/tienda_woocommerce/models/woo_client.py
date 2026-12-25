@@ -31,7 +31,12 @@ class WooClient:
 
     def __init__(self, store):
         self.store = store
-        self.base = (store.url or '').rstrip('/') + '/wp-json/wc/v3'
+        url = (store.url or '').strip()
+        # Si pegan un link de adentro de WordPress (wp-admin, wp-json...), se usa solo el inicio.
+        for corte in ('/wp-admin', '/wp-json', '/wp-login', '/?', '/index.php'):
+            if corte in url:
+                url = url[:url.index(corte)]
+        self.base = url.rstrip('/') + '/wp-json/wc/v3'
         self.key = store.sudo().woo_consumer_key or ''
         self.secret = store.sudo().woo_consumer_secret or ''
         self.session = requests.Session()

@@ -145,6 +145,50 @@
         <field name="target">new</field>
     </record>
 
+    <!-- ===== Actualizaciones del programa ===== -->
+    <record id="view_tienda_actualizaciones_form" model="ir.ui.view">
+        <field name="name">tienda.actualizaciones.form</field>
+        <field name="model">tienda.actualizaciones</field>
+        <field name="arch" type="xml">
+            <form string="Buscar actualizaciones">
+                <field name="puede_actualizar" invisible="1"/>
+                <group>
+                    <field name="version_instalada"/>
+                    <field name="estado"/>
+                    <field name="version_nueva" invisible="not version_nueva"/>
+                    <field name="fecha" invisible="not fecha"/>
+                </group>
+                <div class="alert alert-success" role="status" invisible="estado not in ('al_dia', 'actualizado')">
+                    <field name="mensaje" nolabel="1"/>
+                </div>
+                <div class="alert alert-info" role="status" invisible="estado in ('al_dia', 'actualizado', 'error', 'sin_conexion') or not mensaje">
+                    <field name="mensaje" nolabel="1"/>
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="estado not in ('error', 'sin_conexion')">
+                    <field name="mensaje" nolabel="1"/>
+                </div>
+                <p class="text-muted small" invisible="not puede_actualizar">
+                    Se revisa sola cada madrugada y al prender el computador. Antes de instalar se guarda una copia
+                    de la tienda; si algo sale mal, vuelve sola a la versión anterior.
+                </p>
+                <footer>
+                    <button name="action_consultar" type="object" string="Buscar" class="btn-primary"
+                            invisible="estado in ('disponible', 'buscando', 'actualizando')"/>
+                    <button name="action_buscar" type="object" string="Instalar ahora" class="btn-primary"
+                            invisible="estado != 'disponible' or not puede_actualizar"/>
+                    <button string="Cerrar" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_actualizaciones" model="ir.actions.act_window">
+        <field name="name">Buscar actualizaciones</field>
+        <field name="res_model">tienda.actualizaciones</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
     <!-- ===== Botones en el tablero del Punto de venta ===== -->
     <record id="view_pos_config_kanban_botones" model="ir.ui.view">
         <field name="name">pos.config.kanban.botones.tienda</field>
@@ -167,4 +211,7 @@
     <menuitem id="menu_cajeros" name="Cajeros" parent="menu_mi_tienda" action="action_cajeros" sequence="3"/>
     <menuitem id="menu_cajas" name="Cajas" parent="menu_mi_tienda" action="point_of_sale.action_pos_config_kanban" sequence="4"/>
     <menuitem id="menu_conectar_caja" name="Conectar otra caja" parent="menu_mi_tienda" action="action_conectar_caja" sequence="5"/>
+    <!-- De último en Configuración -->
+    <menuitem id="menu_actualizaciones" name="Buscar actualizaciones" parent="point_of_sale.menu_point_config_product"
+              action="action_actualizaciones" sequence="999" groups="point_of_sale.group_pos_manager"/>
 </odoo>

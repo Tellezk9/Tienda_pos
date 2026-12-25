@@ -55,7 +55,7 @@ def normalizar_nit(texto):
 
 
 def _instalar_modulos(dbname, intentos=12, espera=15):
-    """Instala todos los módulos de una vez. Si Odoo está ocupado con una tarea programada, espera y reintenta."""
+    """Instala todos los módulos de una vez. Si el motor está ocupado con una tarea programada, espera y reintenta."""
     for intento in range(1, intentos + 1):
         try:
             reg = odoo.modules.registry.Registry(dbname)
@@ -73,7 +73,7 @@ def _instalar_modulos(dbname, intentos=12, espera=15):
         except UserError as e:
             if intento == intentos:
                 raise
-            _logger.info('Asistente: Odoo ocupado (%s); reintento %s en %ss', e, intento, espera)
+            _logger.info('Asistente: motor ocupado (%s); reintento %s en %ss', e, intento, espera)
             _paso('El sistema está terminando una tarea; reintentando en unos segundos…')
             time.sleep(espera)
 
@@ -162,6 +162,9 @@ def _crear(d):
                 'group_ids': [(6, 0, [env.ref('base.group_user').id, env.ref('roles_tienda.group_dueno_tienda').id])],
             })
             env['pos.config'].search([])._agregar_duenos()
+            if d.get('dueno_pin'):
+                # Con el PIN, el dueño abre la caja escribiéndolo (sin buscar su nombre en la lista).
+                owner.with_company(company).employee_id.sudo().pin = d['dueno_pin']
             cr.commit()
 
         with _LOCK:

@@ -12,10 +12,11 @@ Adaptador de Siigo Nube (API de Siigo Colombia) para el módulo Facturación ele
 """,
     'category': 'Sales/Point of Sale',
     'author': 'Equipo POS',
-    'license': 'LGPL-3',
+    'license': 'Other proprietary',
     'depends': ['facturacion_electronica'],
     'data': [
         'views/res_config_settings_views.xml',
+        'views/fe_ajustes_views.xml',
     ],
     'installable': True,
     'application': False,

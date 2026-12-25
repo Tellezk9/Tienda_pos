@@ -1,9 +1,9 @@
 {
     'name': 'Marca del producto',
     'version': '19.0.1.0.0',
-    'summary': 'Pone el nombre y el ícono del producto (producto.json) en lugar de Odoo en pantallas, ticket y correos',
+    'summary': 'Pone el nombre y el ícono del producto (producto.json) en lugar de la marca del motor en pantallas, ticket y correos',
     'category': 'Hidden',
-    'license': 'LGPL-3',
+    'license': 'Other proprietary',
     'depends': ['web', 'mail', 'point_of_sale'],
     'data': [
         'views/marca_producto_views.xml',

@@ -3,7 +3,7 @@
 Uso:  python construir.py            (no necesita nada más: baja solo lo que falte)
       opciones: --motor RUTA  (usar un motor ya descargado)  --modulos RUTA  --sin-compilar
 
-0. Baja el motor en la versión exacta de odoo.json (solo la primera vez; queda en cache/motor).
+0. Baja el motor en la versión exacta de motor.json (solo la primera vez; queda en cache/motor).
 
 1. Copia producto.json al módulo marca_producto y regenera la marca (nombre, ícono, textos).
 2. Arma el paquete: motor (solo los módulos necesarios, solo en español, sin pruebas),
@@ -82,9 +82,9 @@ def manifiestos(raices):
     return man
 
 
-def modulos_necesarios(odoo, modulos):
-    """Los módulos que se instalan (dependencias + los que Odoo instala solos), solo de Colombia o genéricos."""
-    man = manifiestos([os.path.join(odoo, 'addons'), os.path.join(odoo, 'odoo', 'addons'), modulos])
+def modulos_necesarios(motor, modulos):
+    """Los módulos que se instalan (dependencias + los que el motor instala solos), solo de Colombia o genéricos."""
+    man = manifiestos([os.path.join(motor, 'addons'), os.path.join(motor, 'odoo', 'addons'), modulos])
     falta = [m for m in NUESTROS if m not in man]
     if falta:
         sys.exit('No encuentro estos módulos: %s' % ', '.join(falta))
@@ -94,7 +94,7 @@ def modulos_necesarios(odoo, modulos):
         if x in need:
             continue
         if x not in man:
-            sys.exit('Falta el módulo %s en el código de Odoo (revisa el sparse-checkout).' % x)
+            sys.exit('Falta el módulo %s en el motor (revisa motor_partes.txt).' % x)
         need.add(x)
         pila += man[x][1].get('depends', [])
     cambio = True
@@ -108,7 +108,7 @@ def modulos_necesarios(odoo, modulos):
             if (ai is True and deps <= need) or (isinstance(ai, list) and set(ai) <= need and deps <= need):
                 need.add(n)
                 cambio = True
-    return sorted(n for n in need if man[n][0] == os.path.join(odoo, 'addons'))
+    return sorted(n for n in need if man[n][0] == os.path.join(motor, 'addons'))
 
 
 def copiar_podado(origen, destino):
@@ -131,7 +131,7 @@ def descargar(url, destino):
     os.replace(destino + '.part', destino)
 
 
-def librerias(odoo, destino):
+def librerias(motor, destino):
     """Descarga (una vez) las librerías de Python para Windows 64 bits, Python 3.12."""
     from packaging.requirements import Requirement
     env = {'python_version': '3.12', 'python_full_version': '3.12.11', 'sys_platform': 'win32',
@@ -139,7 +139,7 @@ def librerias(odoo, destino):
            'implementation_name': 'cpython', 'platform_python_implementation': 'CPython', 'extra': '',
            'platform_release': '10', 'platform_version': '10.0.19045', 'implementation_version': '3.12.11'}
     reqs = []
-    for line in open(os.path.join(odoo, 'requirements.txt'), encoding='utf-8'):
+    for line in open(os.path.join(motor, 'requirements.txt'), encoding='utf-8'):
         line = line.split('#')[0].strip()
         if line:
             r = Requirement(line)
@@ -260,23 +260,23 @@ def completar_windows(wheels, env, plat):
     sys.exit('Las librerías para Windows no quedaron completas: %s' % faltantes_windows(wheels, env))
 
 
-def armar(p, odoo, modulos):
+def armar(p, motor, modulos):
     if os.path.isdir(BUILD):
         shutil.rmtree(BUILD)
     app = os.path.join(BUILD, 'app')
     os.makedirs(os.path.join(app, 'addons'))
     log('Copiando el motor...')
-    shutil.copy(os.path.join(odoo, 'odoo-bin'), app)
-    copiar_podado(os.path.join(odoo, 'odoo'), os.path.join(app, 'odoo'))
-    necesarios = modulos_necesarios(odoo, modulos)
+    shutil.copy(os.path.join(motor, 'odoo-bin'), app)
+    copiar_podado(os.path.join(motor, 'odoo'), os.path.join(app, 'odoo'))
+    necesarios = modulos_necesarios(motor, modulos)
     log('Copiando %d módulos del motor...' % len(necesarios))
     for m in necesarios:
-        copiar_podado(os.path.join(odoo, 'addons', m), os.path.join(app, 'addons', m))
-    # De los demás módulos solo va el manifiesto, marcado como no instalable: Odoo los necesita
+        copiar_podado(os.path.join(motor, 'addons', m), os.path.join(app, 'addons', m))
+    # De los demás módulos solo va el manifiesto, marcado como no instalable: el motor los necesita
     # para armar las categorías al crear una base, pero nadie los puede activar.
     resto = 0
-    for m in sorted(os.listdir(os.path.join(odoo, 'addons'))):
-        f = os.path.join(odoo, 'addons', m, '__manifest__.py')
+    for m in sorted(os.listdir(os.path.join(motor, 'addons'))):
+        f = os.path.join(motor, 'addons', m, '__manifest__.py')
         if m in necesarios or not os.path.isfile(f):
             continue
         try:
@@ -298,9 +298,9 @@ def armar(p, odoo, modulos):
     descargar(WINSW_URL, os.path.join(CACHE, 'servicio.exe'))
     shutil.copy(os.path.join(CACHE, 'servicio.exe'), os.path.join(comp, 'servicio.exe'))
     log('Reuniendo librerías...')
-    librerias(odoo, os.path.join(comp, 'librerias'))
+    librerias(motor, os.path.join(comp, 'librerias'))
     shutil.copytree(os.path.join(AQUI, 'scripts'), os.path.join(BUILD, 'scripts'))
-    info = version_info(p, odoo, os.path.join(comp, 'librerias'))
+    info = version_info(p, motor, os.path.join(comp, 'librerias'))
     with open(os.path.join(comp, 'version.json'), 'w', encoding='utf-8') as f:
         json.dump(info, f, indent=2)
     with open(os.path.join(BUILD, 'scripts', 'tamanos.json'), 'w', encoding='utf-8') as f:
@@ -318,12 +318,12 @@ def armar(p, odoo, modulos):
 
 
 def obtener_motor(ruta):
-    """Devuelve la carpeta del motor. Sin ruta, lo baja (una sola vez) en la versión fija de odoo.json."""
+    """Devuelve la carpeta del motor. Sin ruta, lo baja (una sola vez) en la versión fija de motor.json."""
     if ruta:
         if not os.path.isfile(os.path.join(ruta, 'odoo-bin')):
-            sys.exit('En %s no está el motor (falta odoo-bin).' % ruta)
+            sys.exit('En %s no está el motor completo.' % ruta)
         return os.path.abspath(ruta)
-    fijo = json.load(open(os.path.join(AQUI, 'odoo.json'), encoding='utf-8'))
+    fijo = json.load(open(os.path.join(AQUI, 'motor.json'), encoding='utf-8'))
     motor = os.path.join(CACHE, 'motor')
     if os.path.isfile(os.path.join(motor, 'odoo-bin')) and motor_commit(motor) == fijo['commit']:
         log('Motor ya descargado (%s).' % fijo['commit'][:10])
@@ -338,7 +338,7 @@ def obtener_motor(ruta):
     g('init', '-q')
     g('remote', 'add', 'origin', fijo['repo'])
     g('config', 'core.sparseCheckout', 'true')
-    shutil.copy(os.path.join(AQUI, 'odoo_sparse.txt'), os.path.join(motor, '.git', 'info', 'sparse-checkout'))
+    shutil.copy(os.path.join(AQUI, 'motor_partes.txt'), os.path.join(motor, '.git', 'info', 'sparse-checkout'))
     g('fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', fijo['commit'])
     g('checkout', '-q', 'FETCH_HEAD')
     return motor
@@ -368,17 +368,17 @@ def tamanos(comp):
     }
 
 
-def motor_commit(odoo):
+def motor_commit(motor):
     try:
-        return subprocess.check_output(['git', '-C', odoo, 'rev-parse', 'HEAD'], text=True).strip()
+        return subprocess.check_output(['git', '-C', motor, 'rev-parse', 'HEAD'], text=True).strip()
     except (OSError, subprocess.CalledProcessError):
-        f = os.path.join(AQUI, 'odoo.json')
+        f = os.path.join(AQUI, 'motor.json')
         return json.load(open(f, encoding='utf-8'))['commit'] if os.path.exists(f) else 'desconocido'
 
 
-def version_info(p, odoo, librerias):
+def version_info(p, motor, librerias):
     ruedas = sorted(f for f in os.listdir(librerias) if f.endswith('.whl'))
-    return {'id': p['id'], 'version': p['version'], 'motor': motor_commit(odoo), 'python': PY_VERSION,
+    return {'id': p['id'], 'version': p['version'], 'motor': motor_commit(motor), 'python': PY_VERSION,
             'librerias': hashlib.sha256('\n'.join(ruedas).encode()).hexdigest()[:16]}
 
 
@@ -446,8 +446,8 @@ def compilar(p):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--motor', '--odoo', dest='motor', default=None,
-                    help='carpeta con el motor ya descargado (si no se da, se baja solo en la versión de odoo.json)')
+    ap.add_argument('--motor', dest='motor', default=None,
+                    help='carpeta con el motor ya descargado (si no se da, se baja solo en la versión de motor.json)')
     ap.add_argument('--modulos', default=os.path.join(AQUI, '..', 'addons-propios'), help='carpeta con nuestros módulos')
     ap.add_argument('--sin-compilar', action='store_true', help='solo arma el paquete')
     ap.add_argument('--crear-llaves', action='store_true', help='crea las llaves de firma (una sola vez)')

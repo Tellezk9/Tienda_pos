@@ -66,7 +66,7 @@ try {
     $d = Leer-Ini $Ini
     Remove-Item $Ini -Force -ErrorAction SilentlyContinue
     $cuerpo = [ordered]@{}
-    foreach ($k in 'negocio', 'nit', 'ciudad', 'telefono', 'direccion', 'dueno_nombre', 'dueno_correo', 'dueno_clave', 'dueno_clave2') {
+    foreach ($k in 'negocio', 'nit', 'ciudad', 'telefono', 'direccion', 'dueno_nombre', 'dueno_correo', 'dueno_clave', 'dueno_clave2', 'dueno_pin') {
         $cuerpo[$k] = [string]$d[$k]
     }
     $logo = [string]$d['logo']

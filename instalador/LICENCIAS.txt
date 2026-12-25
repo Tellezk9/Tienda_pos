@@ -1,3 +1,6 @@
+Tienda Pos y sus módulos propios (carpeta addons_tienda) son software propietario.
+Todos los derechos reservados. No se permite copiarlos, modificarlos ni distribuirlos sin autorización.
+
 LICENCIAS DE LOS COMPONENTES
 
 Este programa incluye o descarga los siguientes componentes de software libre. Cada uno

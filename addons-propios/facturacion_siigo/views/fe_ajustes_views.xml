@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="fe_ajustes_view_form_siigo" model="ir.ui.view">
+        <field name="name">fe.ajustes.form.siigo</field>
+        <field name="model">fe.ajustes</field>
+        <field name="inherit_id" ref="facturacion_electronica.fe_ajustes_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='credenciales']" position="inside">
+                <field name="siigo_username" invisible="proveedor != 'siigo'"/>
+                <field name="siigo_access_key" password="True" invisible="proveedor != 'siigo'"/>
+                <field name="siigo_partner_id" invisible="proveedor != 'siigo'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

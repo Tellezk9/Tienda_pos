@@ -1,4 +1,4 @@
-/** Cambia "Odoo" por el nombre del producto en el título de la pestaña, en cualquier pantalla. */
+/** Cambia el nombre del motor por el nombre del producto en el título de la pestaña, en cualquier pantalla. */
 import { PRODUCTO } from "./producto_datos";
 
 const NOMBRE = PRODUCTO.nombre;

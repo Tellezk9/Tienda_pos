@@ -1,57 +1,51 @@
-# POS (Odoo 19 Community, recortado)
+# Tienda Pos
 
-Solo trae lo del POS: 114 de los 649 módulos de Odoo (Punto de venta, Inventario, Compras,
-Facturación con localización Colombia, Empleados para el PIN de cajeros, descuentos, promociones
-y tienda online). De los demás módulos solo baja el `__manifest__.py`, que Odoo necesita para arrancar.
+Punto de venta para cualquier tienda que mueva mercancía. Se instala en el computador de la tienda
+y funciona sin internet. Las otras cajas del local se conectan a ese computador por la red.
 
-Probado: arranca con la empresa en Colombia (COP), plan de cuentas colombiano y una caja
-"Caja principal" con Efectivo, Tarjeta y Cuenta de cliente.
-
-## Requisitos (una vez)
-```powershell
-winget install Python.Python.3.12
-winget install PostgreSQL.PostgreSQL.16    # te pide una clave para el usuario "postgres"
-winget install Git.Git                     # si no tienes git
-```
-
-## Instalación (PowerShell, dentro de esta carpeta)
-```powershell
-# 1. Traer solo lo necesario de Odoo 19 (~700 MB)
-git clone --filter=blob:none --no-checkout --depth 1 -b 19.0 https://github.com/odoo/odoo odoo
-cd odoo
-git config core.sparseCheckout true
-git config core.sparseCheckoutCone false
-Copy-Item ..\scripts\sparse-checkout.txt .git\info\sparse-checkout
-git checkout 19.0          # si no baja archivos: git read-tree -mu HEAD
-cd ..
-
-# 2. "npm install"
-py -3.12 -m venv venv
-.\venv\Scripts\python.exe -m pip install -r odoo\requirements.txt
-
-# 3. Usuario de PostgreSQL para Odoo (pide la clave de "postgres")
-& "C:\Program Files\PostgreSQL\16\bin\psql.exe" -U postgres -c "CREATE USER odoo WITH CREATEDB PASSWORD 'odoo';"
-
-# 4. Crear la base "pos" (solo la primera vez)
-.\venv\Scripts\python.exe odoo\odoo-bin -c odoo.conf -i base --load-language=es_419 --stop-after-init
-Get-Content scripts\preparar_base.py | .\venv\Scripts\python.exe odoo\odoo-bin shell -c odoo.conf --no-http
-.\venv\Scripts\python.exe odoo\odoo-bin -c odoo.conf -i account,l10n_co,point_of_sale,l10n_co_pos,stock,purchase,hr,pos_hr,pos_discount,pos_loyalty,website_sale --stop-after-init
-Get-Content scripts\crear_caja.py | .\venv\Scripts\python.exe odoo\odoo-bin shell -c odoo.conf --no-http
-```
-
-## El "npm run dev"
-```powershell
-.\venv\Scripts\python.exe odoo\odoo-bin -c odoo.conf --dev=all
-```
-Abre http://localhost:8069 , usuario `admin`, clave `admin` (cámbiala).
+- Ventas, cajas, cierres y cajeros con PIN.
+- Inventario sincronizado con la tienda online (WooCommerce).
+- Facturación electrónica por módulos (Siigo primero).
+- Marca de cada negocio: logo, colores y fuente.
+- Instalador de Windows de un clic y actualizaciones automáticas firmadas.
 
 ## Carpetas
-- `odoo/`: código de Odoo (no se modifica).
-- `addons-propios/`: nuestros módulos (conector Siigo, conector a tiendas online existentes, marca propia, copiloto IA).
-- `scripts/`: lista de módulos a bajar y scripts de preparación.
-- `scripts/instalador-automatico/`: versión anterior con .bat (opcional, no hace falta).
 
-## Pendiente (se agrega después como módulos)
-- Facturación electrónica vía Siigo (documento equivalente POS, factura, notas crédito, contingencia).
-- Conector a tiendas online existentes (WooCommerce primero; luego Shopify u otras).
-- Marca propia y app instalable (PWA).
+| Carpeta | Qué hay |
+|---|---|
+| `addons-propios/` | Los módulos de Tienda Pos (ver su LEEME). |
+| `instalador/` | Todo para armar el instalador de Windows y los paquetes de actualización. |
+| `instalador/producto.json` | **Nombre, versión, colores e íconos del producto.** Para cambiar el nombre, se cambia aquí. |
+| `instalador/scripts/` | Lo que corre en el PC de la tienda: revisar el equipo, instalar, crear la tienda, actualizar, desinstalar, conectar cajas. |
+| `.github/workflows/` | Arma y publica el instalador cuando se crea una versión. |
+| `scripts/desarrollo.ps1` | Arranca el ambiente de desarrollo en este PC. |
+
+## Publicar una versión (las tiendas se actualizan solas)
+
+1. Cambia `version` en `instalador/producto.json` (por ejemplo `1.0.1`).
+2. Sube los cambios y crea la etiqueta:
+   ```powershell
+   git add .
+   git commit -m "Versión 1.0.1"
+   git tag v1.0.1
+   git push origin main v1.0.1
+   ```
+3. GitHub arma el instalador y los paquetes, los firma y los publica en *Releases*.
+4. Cada tienda revisa cada madrugada, al prender el equipo o con **Configuración → Buscar actualizaciones**: saca una copia, actualiza, revisa que todo abra y, si algo falla, vuelve a como estaba.
+
+Requisito (una sola vez): el secreto `TP_LLAVE_PRIVADA` en *Settings → Secrets and variables → Actions*,
+con el contenido de `claves/llave_privada.pem`. **Esa llave nunca se sube al repositorio.**
+
+## Armar el instalador en este PC
+
+```powershell
+cd instalador
+python construir.py
+```
+La primera vez baja solo lo que falta (unos minutos). El resultado queda en `instalador/salida/`.
+Necesita Python 3.12, git y NSIS.
+
+## Licencias
+
+Tienda Pos usa componentes de código abierto. Sus avisos de licencia están en `instalador/LICENCIAS.txt`
+y se incluyen en cada instalación.
