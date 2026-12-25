@@ -34,7 +34,7 @@ LLAVE_PRIVADA = os.path.join(AQUI, '..', 'claves', 'llave_privada.pem')
 PY_VERSION = '3.12.11'
 
 NUESTROS = ['facturacion_electronica', 'facturacion_siigo', 'importador_productos', 'tienda_online',
-            'tienda_woocommerce', 'marca_empresa', 'roles_tienda', 'asistente_inicio', 'marca_producto']
+            'tienda_woocommerce', 'marca_empresa', 'roles_tienda', 'asistente_inicio', 'marca_producto', 'copias_tienda']
 RAICES = ['point_of_sale', 'l10n_co_pos', 'pos_hr']
 PYTHON_URL = ('https://github.com/astral-sh/python-build-standalone/releases/download/20250604/'
               'cpython-3.12.11%2B20250604-x86_64-pc-windows-msvc-install_only.tar.gz')

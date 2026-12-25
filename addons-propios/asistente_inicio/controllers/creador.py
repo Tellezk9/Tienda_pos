@@ -15,7 +15,7 @@ _logger = logging.getLogger(__name__)
 
 MODULOS = [
     'point_of_sale', 'l10n_co_pos', 'pos_hr', 'tienda_woocommerce', 'facturacion_siigo',
-    'importador_productos', 'marca_empresa', 'roles_tienda', 'marca_producto',
+    'importador_productos', 'marca_empresa', 'roles_tienda', 'marca_producto', 'copias_tienda',
 ]
 PESOS_NIT = (3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71)
 

@@ -24,8 +24,21 @@
                     <field name="marca_fuente" filename="marca_fuente_nombre"/>
                     <field name="marca_fuente_nombre" invisible="1"/>
                 </group>
+                <group string="Pasar la marca a otra tienda">
+                    <div colspan="2" class="text-muted">
+                        <b>Descargar marca</b> guarda el logo, los colores y la fuente en un archivo. En la otra tienda,
+                        elígelo aquí abajo, dale <b>Cargar</b> y luego <b>Guardar</b>.
+                    </div>
+                    <field name="archivo_marca" filename="archivo_marca_nombre"/>
+                    <field name="archivo_marca_nombre" invisible="1"/>
+                    <field name="descarga" invisible="1"/>
+                    <field name="descarga_nombre" invisible="1"/>
+                </group>
                 <footer>
                     <button name="action_guardar" type="object" string="Guardar" class="btn-primary"/>
+                    <button name="action_cargar_marca" type="object" string="Cargar marca del archivo" class="btn-secondary"
+                            invisible="not archivo_marca"/>
+                    <button name="action_descargar_marca" type="object" string="Descargar marca" class="btn-secondary"/>
                     <button string="Cancelar" special="cancel" class="btn-secondary"/>
                 </footer>
             </form>
