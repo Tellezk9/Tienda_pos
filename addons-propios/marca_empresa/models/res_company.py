@@ -90,7 +90,7 @@ class ResCompany(models.Model):
                 "@font-face { font-family: 'MarcaEmpresa'; font-display: swap; "
                 f"src: url('/marca/fuente/{self.id}?v={self._marca_version() if versioned else 0}') format('{fmt}'); }}")
             root.append("--marca-fuente: 'MarcaEmpresa'")
-            rules.append("body, .o_web_client, .pos, .pos button, .pos input, .o_main_navbar { "
+            rules.append("body, .o_web_client, .pos, .pos button:not(.fa):not(.oi), .pos input, .o_main_navbar { "
                          "font-family: 'MarcaEmpresa', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }")
 
         if primary:
@@ -152,6 +152,11 @@ class ResCompany(models.Model):
             root += [f'--marca-fondo: {background}', f'--bs-body-bg: {background}']
             rules += [f'body.pos, div.pos, .pos .pos-content, .pos .rightpane, .pos .product-screen .rightpane, .pos .login-overlay {{ background-color: {background} !important; }}',
                       f'body:has(.oe_login_form) {{ background-color: {background}; }}']
+
+        # Logo de la empresa donde el POS pone el del motor (barra de arriba y pantalla de reposo).
+        sello = int(self.write_date.timestamp()) if self.write_date else 0
+        rules.append(".pos-logo, .pos .pos-logo { background-image: "
+                     f"url('/web/binary/company_logo?company={self.id}&v={sello:x}') !important; }}")
 
         css = []
         if root:

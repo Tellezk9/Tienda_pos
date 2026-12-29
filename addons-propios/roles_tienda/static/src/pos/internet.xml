@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="roles_tienda.EstadoInternet">
+        <div class="o_estado_internet btn btn-lg lh-lg h-100 d-flex align-items-center gap-1"
+             style="cursor: default;" role="status" t-att-title="titulo" t-att-aria-label="titulo"
+             t-att-class="state.internet === false ? 'btn-danger' : 'btn-light'">
+            <i class="fa fa-fw fa-wifi" t-att-class="{'text-success': state.internet, 'text-muted': state.internet === null}"/>
+            <span t-if="state.internet === false" class="fw-bold text-nowrap">Sin internet</span>
+        </div>
+    </t>
+
+    <t t-name="roles_tienda.Navbar" t-inherit="point_of_sale.Navbar" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('status-buttons')]/div[1]" position="before">
+            <EstadoInternet/>
+        </xpath>
+    </t>
+</templates>

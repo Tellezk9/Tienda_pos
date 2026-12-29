@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="roles_tienda.input" t-inherit="point_of_sale.input" t-inherit-mode="extension">
+        <xpath expr="//input" position="after">
+            <span t-if="sinCentavos" class="badge text-bg-light text-muted fw-normal text-nowrap"
+                  title="Si hay centavos, escribe una coma y los centavos">sin centavos</span>
+        </xpath>
+    </t>
+
+    <t t-name="roles_tienda.OpeningControlPopup" t-inherit="point_of_sale.OpeningControlPopup" t-inherit-mode="extension">
+        <xpath expr="//Input" position="attributes">
+            <attribute name="dinero">true</attribute>
+            <attribute name="placeholder.translate">Ej: 150.000</attribute>
+        </xpath>
+    </t>
+
+    <t t-name="roles_tienda.ClosePosPopup" t-inherit="point_of_sale.ClosePosPopup" t-inherit-mode="extension">
+        <xpath expr="//Input[contains(@class, 'cash-input')]" position="attributes">
+            <attribute name="dinero">true</attribute>
+        </xpath>
+        <xpath expr="//div[@t-foreach='props.non_cash_payment_methods']//Input" position="attributes">
+            <attribute name="dinero">true</attribute>
+        </xpath>
+    </t>
+
+    <t t-name="roles_tienda.CashMovePopup" t-inherit="point_of_sale.CashMovePopup" t-inherit-mode="extension">
+        <xpath expr="//Input" position="attributes">
+            <attribute name="dinero">true</attribute>
+        </xpath>
+    </t>
+</templates>

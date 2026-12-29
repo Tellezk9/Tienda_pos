@@ -26,10 +26,31 @@ def _nombre():
 NOMBRE = _nombre()
 
 
+# Textos del motor que se cambian completos (por el texto original en inglés)
+FIJOS = {
+    'Backend': 'Volver al menú',
+}
+_NIP = re.compile(r'\bNIP\b')
+
+
 def cambiar(texto):
     if isinstance(texto, str) and 'Odoo' in texto:
         return _ODOO.sub(NOMBRE, _BOT.sub('Asistente', texto))
     return texto
+
+
+def cambiar_motor(original, texto):
+    if original in FIJOS:
+        return FIJOS[original]
+    if isinstance(texto, str) and 'NIP' in texto:
+        texto = _NIP.sub('PIN', texto)
+    return cambiar(texto)
+
+
+def cambiar_campo(texto):
+    if isinstance(texto, str) and 'NIP' in texto:
+        texto = _NIP.sub('PIN', texto)
+    return cambiar(texto)
 
 
 # 1. Textos traducidos del motor
@@ -37,7 +58,7 @@ _original = translate.CodeTranslations._get_code_translations
 
 
 def _get_code_translations(module_name, lang, filter_func):
-    return {src: cambiar(valor) for src, valor in _original(module_name, lang, filter_func).items()}
+    return {src: cambiar_motor(src, valor) for src, valor in _original(module_name, lang, filter_func).items()}
 
 
 if not getattr(translate.CodeTranslations._get_code_translations, '_marca_producto', False):
@@ -55,12 +76,13 @@ class IrModelFields(models.Model):
     @api.model
     def _get_fields_cached(self, model_name):
         res = super()._get_fields_cached(model_name)
-        if not any('Odoo' in str(v) for v in res.values()):
+        if not any('Odoo' in str(v) or 'NIP' in str(v) for v in res.values()):
             return res
         nuevo = {}
         for campo, datos in res.items():
-            d = dict(datos, help=cambiar(datos.get('help')), field_description=cambiar(datos.get('field_description')))
+            d = dict(datos, help=cambiar_campo(datos.get('help')),
+                     field_description=cambiar_campo(datos.get('field_description')))
             if 'selection' in datos:
-                d['selection'] = [(valor, cambiar(etiqueta)) for valor, etiqueta in datos['selection']]
+                d['selection'] = [(valor, cambiar_campo(etiqueta)) for valor, etiqueta in datos['selection']]
             nuevo[campo] = d
         return nuevo
