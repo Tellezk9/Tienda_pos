@@ -210,10 +210,15 @@ class ShopStore(models.Model):
                         elif data['action'] == 'take' and existing.state == 'released':
                             # Pedido reabierto en la tienda: vuelve a descontar.
                             existing.return_picking_id = False
+                            existing.refunded_json = False
                             existing._take_stock(self, data.get('lines', []))
+                        elif data.get('refund_lines') and existing._apply_refunds(self, data['refund_lines']):
+                            released += 1
                     elif data['action'] == 'take':
-                        ShopOrder._create_from_shop(self, data)
+                        order = ShopOrder._create_from_shop(self, data)
                         new += 1
+                        if data.get('refund_lines'):
+                            order._apply_refunds(self, data['refund_lines'])
             except Exception as e:  # un pedido malo no detiene los demás
                 _logger.warning('Tienda %s: pedido %s falló: %s', self.name, data.get('external_id'), e)
                 failed = ShopOrder.search([('store_id', '=', self.id), ('external_id', '=', str(data['external_id']))], limit=1)

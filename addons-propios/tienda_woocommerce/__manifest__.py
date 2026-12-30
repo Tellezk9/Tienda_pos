@@ -1,6 +1,6 @@
 {
     'name': 'Tienda online: WooCommerce',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'summary': 'Plataforma WooCommerce (WordPress) para la tienda online del POS',
     'description': """
 Adaptador de WooCommerce para el módulo Tienda online (base), usando la API REST oficial (wc/v3).

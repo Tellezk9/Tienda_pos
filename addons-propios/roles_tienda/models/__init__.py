@@ -3,3 +3,4 @@ from . import res_company
 from . import account_tax
 from . import impresora
 from . import reportes
+from . import devolucion

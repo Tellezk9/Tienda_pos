@@ -47,6 +47,9 @@
                         <div t-if="empresa.phone">Tel.: <t t-esc="empresa.phone"/></div>
                     </div>
                     <hr style="border-top: 1px dashed #000; margin: 6px 0;"/>
+                    <div t-if="o.state == 'draft'" style="text-align: center; font-weight: bold;">VENTA SIN PAGAR</div>
+                    <div t-if="o.state == 'cancel'" style="text-align: center; font-weight: bold;">VENTA ANULADA</div>
+                    <div t-if="o.amount_total &lt; 0" style="text-align: center; font-weight: bold;">DEVOLUCIÓN</div>
                     <div>Recibo: <b t-esc="o.pos_reference or o.name"/></div>
                     <div>Fecha: <span t-field="o.date_order"/></div>
                     <div t-if="'employee_id' in o._fields and o.employee_id">Atendido por: <t t-esc="o.employee_id.name"/></div>

@@ -3,3 +3,5 @@ access_tienda_nueva_caja,tienda.nueva.caja,model_tienda_nueva_caja,point_of_sale
 access_tienda_conectar_caja,tienda.conectar.caja,model_tienda_conectar_caja,point_of_sale.group_pos_manager,1,1,1,1
 access_tienda_actualizaciones,tienda.actualizaciones,model_tienda_actualizaciones,point_of_sale.group_pos_manager,1,1,1,1
 access_tienda_impresora,tienda.impresora,model_tienda_impresora,point_of_sale.group_pos_manager,1,1,1,1
+access_tienda_devolucion,tienda.devolucion,model_tienda_devolucion,point_of_sale.group_pos_user,1,1,1,1
+access_tienda_devolucion_linea,tienda.devolucion.linea,model_tienda_devolucion_linea,point_of_sale.group_pos_user,1,1,1,1

@@ -159,8 +159,17 @@ class ShopAdapterWooCommerce(models.AbstractModel):
         take = {s.strip() for s in (store.woo_order_statuses or '').split(',') if s.strip()}
         release = {s.strip() for s in (store.woo_release_statuses or '').split(',') if s.strip()}
         out = []
-        for o in self._client(store).get_all('/orders', params):
+        client = self._client(store)
+        for o in client.get_all('/orders', params):
             status = o.get('status')
+            # Reembolsos parciales: el pedido sigue "completado" pero trae reembolsos con productos.
+            refund_lines = []
+            if o.get('refunds') and status in take:
+                try:
+                    for r in client.get_all('/orders/%s/refunds' % o['id']):
+                        refund_lines += self._lines(r.get('line_items') or [])
+                except Exception as e:  # noqa: BLE001 - se reintenta en la próxima sincronización
+                    _logger.warning('WooCommerce: no se pudieron leer los reembolsos del pedido %s: %s', o['id'], e)
             billing = o.get('billing') or {}
             out.append({
                 'external_id': o['id'],
@@ -176,6 +185,7 @@ class ShopAdapterWooCommerce(models.AbstractModel):
                 'currency': o.get('currency'),
                 'payment_method': o.get('payment_method_title'),
                 'lines': self._lines(o.get('line_items', [])),
+                'refund_lines': refund_lines,
                 'raw': o,
             })
         return out
