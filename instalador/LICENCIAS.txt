@@ -19,6 +19,10 @@ conserva su licencia y sus avisos de derechos de autor.
 - PostgreSQL 16 (se descarga durante la instalación). Licencia PostgreSQL:
   https://www.postgresql.org/about/licence/
 
+- wkhtmltopdf 0.12.6 (arma los PDF; carpeta addons_tienda\herramientas), (c) los autores de
+  wkhtmltopdf. Licencia GNU LGPL versión 3: https://www.gnu.org/licenses/lgpl-3.0.html
+  Código fuente: https://github.com/wkhtmltopdf/wkhtmltopdf
+
 - WinSW (servicio de Windows). Licencia MIT: https://github.com/winsw/winsw
 
 - Librerías de Python usadas por el motor, cada una con su licencia (incluida dentro de

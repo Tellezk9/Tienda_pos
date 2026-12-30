@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- La factura interna del motor no se usa en Tienda Pos (la electrónica sale sola por su
+         módulo) y su PDF falla porque no se instala el programa que lo arma. -->
+    <record id="view_pos_order_form_sin_factura" model="ir.ui.view">
+        <field name="name">pos.order.form.sin.factura.tienda</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_pos_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_pos_order_invoice']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

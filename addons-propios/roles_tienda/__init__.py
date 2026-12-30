@@ -1,3 +1,16 @@
+import os
+
+# El programa que arma los PDF (wkhtmltopdf) viene en addons_tienda\herramientas: lo ponemos a la
+# vista del motor antes de que lo busque, así los PDF funcionan sin instalar nada aparte.
+_HERRAMIENTAS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'herramientas')
+if os.path.isdir(_HERRAMIENTAS) and _HERRAMIENTAS not in os.environ.get('PATH', '').split(os.pathsep):
+    os.environ['PATH'] = _HERRAMIENTAS + os.pathsep + os.environ.get('PATH', '')
+    try:
+        from odoo.addons.base.models.ir_actions_report import _wkhtml
+        _wkhtml.cache_clear()
+    except (ImportError, AttributeError):
+        pass
+
 from . import controllers, models
 
 

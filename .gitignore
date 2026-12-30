@@ -14,3 +14,4 @@ instalador/salida/
 __pycache__/
 *.pyc
 *.exe
+addons-propios/herramientas/

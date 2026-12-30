@@ -1,4 +1,5 @@
-from odoo import api, models
+from odoo import _, api, models
+from odoo.exceptions import UserError
 
 
 class PosConfig(models.Model):
@@ -37,3 +38,12 @@ class PosConfig(models.Model):
         if any(f in vals for f in ('advanced_employee_ids', 'minimal_employee_ids', 'basic_employee_ids', 'module_pos_hr')):
             self._agregar_duenos()
         return res
+
+
+class PosOrderSinFactura(models.Model):
+    _inherit = 'pos.order'
+
+    def action_pos_order_invoice(self):
+        # Por si alguien llega a este botón por otro lado: mensaje claro en vez del error del PDF.
+        raise UserError(_('Tienda Pos no usa la factura interna. La facturación electrónica se activa en '
+                          'Configuración → Facturación electrónica y sale sola con cada venta.'))

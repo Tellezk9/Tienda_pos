@@ -125,6 +125,33 @@ def copiar_podado(origen, destino):
     shutil.copytree(origen, destino, ignore=ignorar, dirs_exist_ok=True)
 
 
+# wkhtmltopdf arma los PDF del programa (facturas, informes de ventas, etc.). Va dentro de
+# addons_tienda para que también les llegue a las tiendas ya instaladas con la actualización normal.
+WKHTML_URL = 'https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6-1/wkhtmltox-0.12.6-1.msvc2015-win64.exe'
+WKHTML_SHA256 = '1efcfaf8472871268fd399865a3e62b435b91d4413009b80830eaaff7a57d088'
+
+
+def herramienta_pdf(destino):
+    exe = os.path.join(CACHE, 'wkhtml', 'wkhtmltopdf.exe')
+    if not os.path.exists(exe):
+        inst = os.path.join(CACHE, 'wkhtml', os.path.basename(WKHTML_URL))
+        descargar(WKHTML_URL, inst)
+        if hashlib.sha256(open(inst, 'rb').read()).hexdigest() != WKHTML_SHA256:
+            os.remove(inst)
+            sys.exit('El instalador de wkhtmltopdf descargado no coincide (sha256). No se usa.')
+        siete = shutil.which('7z') or r'C:\Program Files\7-Zip\7z.exe'
+        if not os.path.exists(siete) and not shutil.which('7z'):
+            sys.exit('Falta 7-Zip para sacar wkhtmltopdf del instalador oficial.')
+        tmp = os.path.join(CACHE, 'wkhtml', 'x')
+        shutil.rmtree(tmp, ignore_errors=True)
+        subprocess.check_call([siete, 'x', '-y', '-o' + tmp, inst], stdout=subprocess.DEVNULL)
+        shutil.copy(os.path.join(tmp, 'bin', 'wkhtmltopdf.exe'), exe)
+        shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(destino, exist_ok=True)
+    shutil.copy(exe, os.path.join(destino, 'wkhtmltopdf.exe'))
+    log('wkhtmltopdf incluido para armar los PDF.')
+
+
 def descargar(url, destino):
     if os.path.exists(destino) and os.path.getsize(destino) > 100000:
         return
@@ -297,6 +324,7 @@ def armar(p, motor, modulos):
     log('Manifiestos de módulos no usados: %d' % resto)
     for m in NUESTROS:
         copiar_podado(os.path.join(modulos, m), os.path.join(app, 'addons_tienda', m))
+    herramienta_pdf(os.path.join(app, 'addons_tienda', 'herramientas'))
     comp = os.path.join(BUILD, 'componentes')
     os.makedirs(comp)
     descargar(PYTHON_URL, os.path.join(CACHE, 'python.tar.gz'))

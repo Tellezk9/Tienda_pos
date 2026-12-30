@@ -91,6 +91,10 @@ patch(PosPrinterService.prototype, {
                 .then((r) => {
                     if (r?.directa) {
                         this.impresoraTienda = new ImpresoraTienda();
+                        // El informe de ventas del cierre también sale por la impresora de recibos.
+                        if (this.hardware_proxy && !this.hardware_proxy.printer) {
+                            this.hardware_proxy.printer = this.impresoraTienda;
+                        }
                     }
                 })
                 .catch(() => {});
