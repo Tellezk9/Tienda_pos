@@ -80,6 +80,14 @@ class ShopStore(models.Model):
             {'iface_available_categ_ids': [(4, categ.id)]})
         return categ
 
+    def _import_tax(self):
+        """Con precios de góndola (IVA incluido) se usa el mismo IVA pero incluido en el precio: así el POS guarda
+        y cobra exactamente el precio de la tienda online (75.000 y no 63.025,21 + IVA)."""
+        tax = self.import_tax_id
+        if self.prices_include_tax and tax and hasattr(tax, '_tienda_incluido'):
+            tax = tax._tienda_incluido()
+        return tax
+
     def _price_excl(self, price, tax):
         if self.prices_include_tax and tax and not any(tax.mapped('price_include')):
             rate = sum(tax.filtered(lambda t: t.amount_type == 'percent').mapped('amount'))
@@ -118,7 +126,7 @@ class ShopStore(models.Model):
                     product.pos_categ_ids = [(6, 0, self._pos_category(item.get('categories')).ids)]
                 linked += 1
                 continue
-            tax = self.import_tax_id
+            tax = self._import_tax()
             price = float(item.get('price') or 0.0)
             template = self.env['product.template'].create({
                 'name': item.get('name') or sku,

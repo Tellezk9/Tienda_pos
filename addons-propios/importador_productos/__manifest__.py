@@ -1,6 +1,6 @@
 {
     'name': 'Importador de productos (POS Colombia)',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'summary': 'Carga o actualiza productos, precios con IVA, costos, categorías y stock desde un solo Excel',
     'description': """
 Importador pensado para cargar una tienda completa en un paso:

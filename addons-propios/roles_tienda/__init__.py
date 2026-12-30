@@ -7,5 +7,11 @@ def _sin_qr_factura(env):
         {'point_of_sale_use_ticket_qr_code': False})
 
 
+def _iva_incluido(env):
+    """Precios de góndola: el precio guardado es el que paga el cliente (IVA incluido)."""
+    return env['account.tax']._tienda_iva_incluido()
+
+
 def _post_init(env):
     _sin_qr_factura(env)
+    _iva_incluido(env)

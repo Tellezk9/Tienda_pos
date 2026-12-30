@@ -1,6 +1,6 @@
 {
     'name': 'Tienda online (base)',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'summary': 'Inventario y pedidos compartidos entre el POS y una tienda online, independiente de la plataforma',
     'description': """
 Base común para conectar el POS con tiendas online existentes (WooCommerce, Shopify, …).

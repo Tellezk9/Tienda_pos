@@ -1,6 +1,6 @@
 {
     'name': 'Marca del producto',
-    'version': '19.0.1.2.0',
+    'version': '19.0.1.3.0',
     'summary': 'Pone el nombre y el ícono del producto (producto.json) en lugar de la marca del motor en pantallas, ticket y correos',
     'category': 'Hidden',
     'license': 'Other proprietary',

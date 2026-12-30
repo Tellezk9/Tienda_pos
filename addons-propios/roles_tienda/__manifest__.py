@@ -1,6 +1,6 @@
 {
     'name': 'Roles de la tienda',
-    'version': '19.0.1.8.0',
+    'version': '19.0.1.10.0',
     'summary': 'Dueño de tienda: solo ve el Punto de venta. Cajeros: entran a la caja con su PIN.',
     'category': 'Point of Sale',
     'license': 'Other proprietary',

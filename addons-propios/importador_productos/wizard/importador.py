@@ -255,7 +255,13 @@ class ImportadorProductos(models.TransientModel):
             price = _num(vals.get('price'), 'Precio de venta')
             if price < 0:
                 raise ValueError(_('el precio no puede ser negativo'))
-            if _bool(vals.get('price_incl'), True) and vat and not any(tax.mapped('price_include')):
+            incluido = _bool(vals.get('price_incl'), True)
+            if vat and hasattr(tax, '_tienda_incluido'):
+                # Precio de góndola: el IVA va incluido en el precio guardado (la caja cobra exactamente ese valor).
+                if not incluido:
+                    price = price * (1 + vat / 100.0)
+                    price = round(price) if abs(price - round(price)) < 0.02 else price
+            elif incluido and vat and not any(tax.mapped('price_include')):
                 price = price / (1 + vat / 100.0)
             tmpl_vals['list_price'] = round(price, 2)
         if has('vat') or is_new:
@@ -296,6 +302,8 @@ class ImportadorProductos(models.TransientModel):
             or taxes.filtered(lambda t: not t.price_include)[:1] or taxes[:1]
         if vat and not tax:
             raise ValueError(_('no existe un impuesto de venta del %s%% en la contabilidad') % vat)
+        if vat and hasattr(tax, '_tienda_incluido'):
+            tax = tax._tienda_incluido()
         cache['tax'][vat] = tax
         return tax
 
