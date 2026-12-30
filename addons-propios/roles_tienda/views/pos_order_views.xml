@@ -10,6 +10,11 @@
             <xpath expr="//header/button[@name='action_pos_order_invoice']" position="attributes">
                 <attribute name="invisible">1</attribute>
             </xpath>
+            <!-- En su lugar: ver el recibo de la venta en PDF. -->
+            <xpath expr="//header/button[@name='action_pos_order_invoice']" position="after">
+                <button name="%(roles_tienda.reporte_recibo)d" type="action" string="Ver recibo"
+                        class="btn-primary" invisible="state in ('draft', 'cancel')"/>
+            </xpath>
         </field>
     </record>
 </odoo>

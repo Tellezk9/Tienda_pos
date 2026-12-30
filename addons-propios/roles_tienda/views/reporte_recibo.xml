@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Recibo de una venta en PDF, para verlo o reenviarlo desde la ficha de la orden. -->
+    <record id="papel_recibo" model="report.paperformat">
+        <field name="name">Recibo de caja (80 mm)</field>
+        <field name="format">custom</field>
+        <field name="page_width">80</field>
+        <field name="page_height">220</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">4</field>
+        <field name="margin_bottom">4</field>
+        <field name="margin_left">4</field>
+        <field name="margin_right">4</field>
+        <field name="header_spacing">0</field>
+        <field name="header_line" eval="False"/>
+        <field name="disable_shrinking" eval="True"/>
+        <field name="dpi">96</field>
+    </record>
+
+    <record id="reporte_recibo" model="ir.actions.report">
+        <field name="name">Recibo</field>
+        <field name="model">pos.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">roles_tienda.recibo_venta</field>
+        <field name="report_file">roles_tienda.recibo_venta</field>
+        <field name="print_report_name">'Recibo %s' % (object.pos_reference or object.name)</field>
+        <field name="paperformat_id" ref="papel_recibo"/>
+        <field name="binding_model_id" ref="point_of_sale.model_pos_order"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="recibo_venta">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+              <t t-call="web.basic_layout">
+                <t t-set="empresa" t-value="o.company_id"/>
+                <t t-set="moneda" t-value="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                <div class="page" style="font-size: 12px; line-height: 1.35; color: #000;">
+                    <div style="text-align: center;">
+                        <img t-if="empresa.logo" t-att-src="image_data_uri(empresa.logo)"
+                             style="max-width: 60%; max-height: 70px; margin-bottom: 6px;"/>
+                        <div t-else="" style="font-size: 16px; font-weight: bold;" t-esc="empresa.name"/>
+                        <div t-esc="empresa.name" t-if="empresa.logo"/>
+                        <div t-if="empresa.vat">NIT: <t t-esc="empresa.vat"/></div>
+                        <div t-if="empresa.street" t-esc="empresa.street"/>
+                        <div t-if="empresa.city" t-esc="empresa.city"/>
+                        <div t-if="empresa.phone">Tel.: <t t-esc="empresa.phone"/></div>
+                    </div>
+                    <hr style="border-top: 1px dashed #000; margin: 6px 0;"/>
+                    <div>Recibo: <b t-esc="o.pos_reference or o.name"/></div>
+                    <div>Fecha: <span t-field="o.date_order"/></div>
+                    <div t-if="'employee_id' in o._fields and o.employee_id">Atendido por: <t t-esc="o.employee_id.name"/></div>
+                    <div t-elif="o.user_id">Atendido por: <t t-esc="o.user_id.name"/></div>
+                    <div t-if="o.partner_id">Cliente: <t t-esc="o.partner_id.name"/>
+                        <t t-if="o.partner_id.vat"> (<t t-esc="o.partner_id.vat"/>)</t></div>
+                    <hr style="border-top: 1px dashed #000; margin: 6px 0;"/>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+                        <t t-foreach="o.lines" t-as="l">
+                            <tr>
+                                <td style="padding: 1px 0;" colspan="2">
+                                    <t t-esc="l.full_product_name or l.product_id.display_name"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 0 0 3px 6px; color: #333;">
+                                    <t t-esc="'%g' % l.qty"/> x <span t-esc="l.price_unit" t-options="moneda"/>
+                                    <t t-if="l.discount"> (-<t t-esc="'%g' % l.discount"/>%)</t>
+                                </td>
+                                <td style="text-align: right; padding: 0 0 3px 0; white-space: nowrap;">
+                                    <span t-esc="l.price_subtotal_incl" t-options="moneda"/>
+                                </td>
+                            </tr>
+                        </t>
+                    </table>
+                    <hr style="border-top: 1px dashed #000; margin: 6px 0;"/>
+                    <table style="width: 100%; font-size: 12px;">
+                        <tr><td>Subtotal</td><td style="text-align: right;"><span t-esc="o.amount_total - o.amount_tax" t-options="moneda"/></td></tr>
+                        <tr><td>Impuestos</td><td style="text-align: right;"><span t-esc="o.amount_tax" t-options="moneda"/></td></tr>
+                        <tr style="font-size: 14px; font-weight: bold;">
+                            <td t-att-style="empresa.primary_color and 'color: %s;' % empresa.primary_color">Total</td>
+                            <td style="text-align: right;"><span t-esc="o.amount_total" t-options="moneda"/></td>
+                        </tr>
+                        <t t-foreach="o.payment_ids.filtered(lambda p: not p.is_change)" t-as="p">
+                            <tr><td t-esc="p.payment_method_id.name"/><td style="text-align: right;"><span t-esc="p.amount" t-options="moneda"/></td></tr>
+                        </t>
+                        <tr t-if="o.amount_return">
+                            <td>Cambio</td><td style="text-align: right;"><span t-esc="o.amount_return" t-options="moneda"/></td>
+                        </tr>
+                    </table>
+                    <hr style="border-top: 1px dashed #000; margin: 6px 0;"/>
+                    <div style="text-align: center; color: #333;">¡Gracias por su compra!</div>
+                </div>
+              </t>
+            </t>
+        </t>
+    </template>
+</odoo>
