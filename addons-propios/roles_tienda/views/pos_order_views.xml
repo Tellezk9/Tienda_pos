@@ -17,6 +17,7 @@
             <!-- Devolución en un solo paso, en lugar de dejar un borrador. -->
             <xpath expr="//header/button[@name='refund']" position="attributes">
                 <attribute name="name">action_tienda_devolver</attribute>
+                <attribute name="invisible">tienda_devolucion != 'si'</attribute>
             </xpath>
             <!-- Borradores viejos: "Devolver productos" solo creaba un borrador: el inventario se mueve al confirmar el pago. -->
             <xpath expr="//header/button[@name='%(point_of_sale.action_pos_payment)d']" position="attributes">
@@ -27,6 +28,10 @@
                         type="action" invisible="state != 'draft' or not is_refund"/>
             </xpath>
             <xpath expr="//sheet" position="before">
+                <field name="tienda_devolucion" invisible="1"/>
+                <div class="alert alert-info mb-0" role="status" invisible="tienda_devolucion != 'total'">
+                    Los productos de esta venta ya se devolvieron todos.
+                </div>
                 <div class="alert alert-warning mb-0" role="alert" invisible="state != 'draft' or not is_refund">
                     <b>Esta devolución todavía no está hecha.</b> Revisa los productos y las cantidades, y dale
                     <b>Confirmar devolución</b>. Ahí es cuando el producto vuelve al inventario y a la tienda online.

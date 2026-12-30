@@ -43,7 +43,7 @@ class TiendaDevolucion(models.TransientModel):
     def _abrir(self, order):
         order.ensure_one()
         sesion = self._sesion(order)
-        lineas = order.lines.filtered(lambda l: l.qty > 0 and l.refunded_qty < l.qty)
+        lineas = order.lines.filtered(lambda l: l.qty > 0 and l._tienda_disponible() > 0)
         if not lineas:
             raise UserError(_('Esta venta ya no tiene productos por devolver.'))
         metodos = sesion.config_id.payment_method_ids
@@ -52,7 +52,7 @@ class TiendaDevolucion(models.TransientModel):
         dev = self.create({
             'order_id': order.id,
             'payment_method_id': (usado or efectivo or metodos)[:1].id,
-            'line_ids': [(0, 0, {'order_line_id': l.id, 'cantidad': l.qty - l.refunded_qty}) for l in lineas],
+            'line_ids': [(0, 0, {'order_line_id': l.id, 'cantidad': l._tienda_disponible()}) for l in lineas],
         })
         return {'type': 'ir.actions.act_window', 'name': _('Devolver productos'), 'res_model': self._name,
                 'res_id': dev.id, 'view_mode': 'form', 'target': 'new'}
@@ -70,6 +70,11 @@ class TiendaDevolucion(models.TransientModel):
                 cantidades[l.order_line_id.id] = l.cantidad
         if not cantidades:
             raise UserError(_('Pon la cantidad que devuelven en al menos un producto.'))
+        # Los intentos que quedaron a medias (borradores sin pagar) se anulan: esta devolución los reemplaza.
+        borradores = order._tienda_borradores()
+        if borradores:
+            borradores.with_context(active_ids=False).action_pos_order_cancel()
+        self.env.invalidate_all()
         devolucion = order._refund()
         for linea in devolucion.lines:
             cantidad = cantidades.get(linea.refunded_orderline_id.id)
@@ -105,7 +110,7 @@ class TiendaDevolucionLinea(models.TransientModel):
         for l in self:
             ol = l.order_line_id
             l.producto = ol.full_product_name or ol.product_id.display_name
-            l.disponible = ol.qty - ol.refunded_qty
+            l.disponible = ol._tienda_disponible()
 
     @api.depends('cantidad', 'order_line_id')
     def _compute_subtotal(self):
@@ -114,8 +119,34 @@ class TiendaDevolucionLinea(models.TransientModel):
             l.subtotal = ol.price_subtotal_incl / ol.qty * l.cantidad if ol.qty else 0.0
 
 
+class PosOrderLineDevolucion(models.Model):
+    _inherit = 'pos.order.line'
+
+    def _tienda_disponible(self):
+        """Cuánto se puede devolver todavía. Un borrador sin pagar no cuenta como devuelto."""
+        self.ensure_one()
+        hechas = self.refund_orderline_ids.filtered(
+            lambda l: l.order_id.state != 'cancel' and l.order_id not in self.order_id._tienda_borradores())
+        return self.qty + sum(hechas.mapped('qty'))
+
+
 class PosOrderDevolucion(models.Model):
     _inherit = 'pos.order'
+
+    tienda_devolucion = fields.Selection([('si', 'Se puede devolver'), ('total', 'Ya se devolvió todo'), ('no', 'No aplica')],
+                                         compute='_compute_tienda_devolucion')
+
+    def _tienda_borradores(self):
+        return self.lines.refund_orderline_ids.order_id.filtered(lambda o: o.state == 'draft' and not o.payment_ids)
+
+    @api.depends('state', 'lines.qty', 'lines.refund_orderline_ids.order_id.state')
+    def _compute_tienda_devolucion(self):
+        for o in self:
+            vendidas = o.lines.filtered(lambda l: l.qty > 0)
+            if o.state in ('draft', 'cancel') or not vendidas:
+                o.tienda_devolucion = 'no'
+            else:
+                o.tienda_devolucion = 'si' if any(l._tienda_disponible() > 0 for l in vendidas) else 'total'
 
     def action_tienda_devolver(self):
         return self.env['tienda.devolucion']._abrir(self)
