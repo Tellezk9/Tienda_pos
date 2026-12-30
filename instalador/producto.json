@@ -1,7 +1,7 @@
 {
   "nombre": "Tienda Pos",
   "id": "TiendaPos",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "iniciales": "TP",
   "color": "#2E7D6B",
   "color_texto": "#FFFFFF",

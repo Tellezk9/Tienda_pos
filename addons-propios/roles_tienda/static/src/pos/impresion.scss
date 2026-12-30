@@ -1,0 +1,7 @@
+// Mismo ancho y letra que usa el recibo al imprimir, para medir su alto real.
+body.tp-midiendo-recibo .render-container .pos-receipt {
+    width: 266px !important;
+    font-size: 14px !important;
+    margin: 0 !important;
+    border: none !important;
+}

@@ -3,7 +3,7 @@ claves/
 *.pem
 venv/
 odoo/
-data/
+/data/
 logs/
 _borrar/
 entrega_sabado/
