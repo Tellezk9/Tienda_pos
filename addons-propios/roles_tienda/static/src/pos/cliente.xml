@@ -8,4 +8,8 @@
             <attribute name="class" remove="w-md-50" separator=" "/>
         </xpath>
     </t>
+    <!-- En Órdenes tampoco: la factura interna no se usa (la electrónica sale sola). -->
+    <t t-inherit="point_of_sale.TicketScreen" t-inherit-mode="extension">
+        <xpath expr="//InvoiceButton" position="replace"/>
+    </t>
 </templates>

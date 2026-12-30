@@ -1,6 +1,10 @@
 import { patch } from "@web/core/utils/patch";
 import { PrinterService } from "@point_of_sale/app/services/printer_service";
 import { waitImages } from "@point_of_sale/utils";
+import { rpc } from "@web/core/network/rpc";
+import { _t } from "@web/core/l10n/translation";
+import { BasePrinter } from "@point_of_sale/app/utils/printer/base_printer";
+import { PosPrinterService } from "@point_of_sale/app/services/pos_printer_service";
 
 // Impresoras térmicas de rollo (80 mm): el controlador de Windows suele traer
 // una hoja larguísima, y el navegador imprime el recibo en esa hoja entera.
@@ -36,5 +40,63 @@ patch(PrinterService.prototype, {
             },
         });
         return true;
+    },
+});
+
+// ---------------------------------------------------------------------------
+// Impresión directa: la caja convierte el recibo en imagen y el servidor de
+// este mismo computador se lo manda a la impresora en su idioma (ESC/POS).
+// Así no pasa por la ventana de imprimir del navegador ni por el controlador.
+
+export class ImpresoraTienda extends BasePrinter {
+    async sendPrintingJob(imagen) {
+        const res = await rpc("/tienda/imprimir", { imagen });
+        this.ultimoError = res?.error;
+        return res;
+    }
+    openCashbox() {
+        return rpc("/tienda/cajon", {});
+    }
+    getActionError() {
+        return {
+            successful: false,
+            canRetry: true,
+            message: {
+                title: _t("No se pudo imprimir"),
+                body: _t("No hubo respuesta del programa. Intenta otra vez."),
+            },
+        };
+    }
+    getResultsError() {
+        return {
+            successful: false,
+            canRetry: true,
+            message: {
+                title: _t("No se pudo imprimir"),
+                body: (this.ultimoError || "") + " " +
+                    _t("Revisa que la impresora esté prendida y conectada, o imprime con el navegador."),
+            },
+        };
+    }
+}
+
+const LOCAL = ["localhost", "127.0.0.1", "[::1]"];
+
+patch(PosPrinterService.prototype, {
+    setup() {
+        super.setup(...arguments);
+        this.impresoraTienda = null;
+        if (LOCAL.includes(window.location.hostname)) {
+            rpc("/tienda/impresora/estado", {}, { silent: true })
+                .then((r) => {
+                    if (r?.directa) {
+                        this.impresoraTienda = new ImpresoraTienda();
+                    }
+                })
+                .catch(() => {});
+        }
+    },
+    setPrinter(dispositivo) {
+        super.setPrinter(dispositivo || this.impresoraTienda);
     },
 });
