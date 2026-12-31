@@ -9,7 +9,8 @@ class ProductProduct(models.Model):
     shop_product_id = fields.Char('ID del producto en la tienda', copy=False)
     shop_variant_id = fields.Char('ID de la variante en la tienda', copy=False)
     shop_synced_qty = fields.Integer('Stock publicado', default=-1, copy=False, readonly=True)
-    shop_synced_price = fields.Float('Precio publicado', default=-1, copy=False, readonly=True)
+    shop_synced_price = fields.Float('Precio en la tienda', default=-1, copy=False, readonly=True)
+    shop_web_qty = fields.Integer('Stock distinto visto en la tienda', default=-1, copy=False, readonly=True)
 
     def action_publicar_ahora(self):
         # La ficha de variantes hereda el botón de la plantilla: se publica la plantilla.
@@ -38,6 +39,16 @@ class ProductTemplate(models.Model):
              '(cada 5 minutos) o al darle "Publicar ahora".')
     shop_publicado = fields.Boolean('Está en la tienda online', compute='_compute_shop_publicado')
     shop_hay_tienda = fields.Boolean(compute='_compute_shop_publicado')
+
+    @api.model
+    def default_get(self, fields_list):
+        # Un producto creado desde el menú de la caja lleva inventario de entrada: sin eso no baja al venderlo
+        # ni se puede subir a la tienda online. Se puede quitar en la ficha.
+        res = super().default_get(fields_list)
+        if ('is_storable' in fields_list and self.env.context.get('default_available_in_pos')
+                and 'default_is_storable' not in self.env.context and res.get('type', 'consu') == 'consu'):
+            res['is_storable'] = True
+        return res
 
     @api.model
     def _default_shop_publicar(self):

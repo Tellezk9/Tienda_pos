@@ -10,6 +10,10 @@ from .shop_adapter import ShopError
 _logger = logging.getLogger(__name__)
 
 
+CATALOGO_MINUTOS = 4   # cada cuánto se revisa el catálogo completo (la sincronización corre cada 5)
+AVISO_MINUTOS = 15     # tiempo fallando antes de mostrar el aviso (un corte corto de internet no molesta)
+
+
 class ShopStore(models.Model):
     _name = 'shop.store'
     _description = 'Tienda online conectada'
@@ -27,14 +31,22 @@ class ShopStore(models.Model):
              'Solo importa si tienes varias bodegas.')
     sync_stock = fields.Boolean('Mandar el inventario a la tienda', default=True,
                                 help='Cada venta en el POS actualiza las cantidades en la tienda online, para que no venda lo que ya no hay.')
-    sync_price = fields.Boolean('Mandar los precios a la tienda', default=False,
-                                help='Si cambias un precio en el POS, también cambia en la tienda (con IVA incluido). '
-                                     'Apagado: cada lado maneja sus precios.')
+    follow_price = fields.Boolean('La tienda online manda en los precios', default=True,
+                                  help='El POS cobra siempre el precio que tiene la tienda online. '
+                                       'El POS nunca cambia los precios de la tienda online.')
+    use_sale_price = fields.Boolean('Cobrar también las ofertas de la tienda', default=False,
+                                    help='Prendido: si un producto está rebajado en la tienda online, el POS cobra el precio '
+                                         'rebajado y vuelve al normal cuando termine la oferta. Apagado: el POS cobra '
+                                         'siempre el precio normal.')
+    import_new = fields.Boolean('Traer solos los productos nuevos de la tienda', default=True,
+                                help='Un producto que se publique en la tienda online aparece solo en el POS.')
     import_orders = fields.Boolean('Traer los pedidos de la tienda', default=True,
                                    help='Lo que se vende en la tienda online se descuenta del inventario del POS y queda en "Pedidos online".')
     last_order_sync = fields.Datetime('Último pedido revisado')
     last_sync = fields.Datetime('Última sincronización', readonly=True)
     last_error = fields.Text('Último aviso', readonly=True)
+    last_catalog_sync = fields.Datetime('Último catálogo revisado', readonly=True)
+    failed_since = fields.Datetime('Sin sincronizar desde', readonly=True)
     product_count = fields.Integer(compute='_compute_counts')
     order_count = fields.Integer(compute='_compute_counts')
 
@@ -100,10 +112,10 @@ class ShopStore(models.Model):
 
     def action_sync_now(self):
         self.ensure_one()
-        r = self._sync(raise_errors=True)
-        msg = _('Productos nuevos publicados: %(n)s · Inventario publicado: %(s)s · Precios publicados: %(p)s · '
-                'Pedidos nuevos: %(o)s · Devoluciones: %(r)s',
-                n=r['published'], s=r['stock'], p=r['price'], o=r['orders'], r=r['released'])
+        r = self._sync(raise_errors=True, full=True)
+        msg = _('Productos subidos a la tienda: %(n)s · Productos traídos: %(t)s · Precios actualizados en el POS: %(p)s · '
+                'Inventario enviado: %(s)s · Pedidos nuevos: %(o)s · Devoluciones: %(r)s',
+                n=r['published'], t=r['imported'], s=r['stock'], p=r['price'], o=r['orders'], r=r['released'])
         errors = self.env['shop.order'].search_count([('store_id', '=', self.id), ('state', '=', 'error')])
         if errors:
             msg += _(' · Pedidos que requieren atención: %s') % errors
@@ -122,26 +134,45 @@ class ShopStore(models.Model):
                 self.env.cr.rollback()
                 _logger.exception('Tienda online: fallo sincronizando %s', store.name)
 
-    def _sync(self, raise_errors=False):
+    def _sync(self, raise_errors=False, full=False):
+        """Orden: pedidos (descuentan stock) -> catálogo de la tienda (productos nuevos y precios) ->
+        productos nuevos del POS -> stock resultante. El catálogo completo se revisa cada CATALOGO_MINUTOS
+        (o siempre con ``full``), no con cada venta, para no cargar la tienda."""
         self.ensure_one()
-        result = {'stock': 0, 'price': 0, 'orders': 0, 'released': 0, 'published': 0, 'warning': False}
+        result = {'stock': 0, 'price': 0, 'orders': 0, 'released': 0, 'published': 0, 'imported': 0, 'warning': False}
         try:
-            # Primero los pedidos (descuentan stock), luego se publica el stock resultante.
             if self.import_orders:
                 result['orders'], result['released'] = self._import_orders()
-            published, problems = self._publicar_pendientes()
+            problems = []
+            toca = full or not self.last_catalog_sync or (
+                self.last_catalog_sync <= fields.Datetime.now() - timedelta(minutes=CATALOGO_MINUTOS))
+            if toca and self.sync_stock:
+                result['imported'], result['price'], problems = self._pull_catalog(force_stock=full)
+                self.last_catalog_sync = fields.Datetime.now()
+            published, extra_problems = self._publicar_pendientes()
+            problems = problems + extra_problems
             result['published'] = published
-            if self.sync_stock or self.sync_price:
-                result['stock'], result['price'], result['warning'] = self._push_products()
+            if self.sync_stock:
+                result['stock'], result['warning'] = self._push_products()
             if problems:
-                extra = _('Productos que no se pudieron publicar:') + '\n' + '\n'.join(problems[:20])
+                extra = _('Productos que no se pudieron sincronizar:') + '\n' + '\n'.join(problems[:20])
                 result['warning'] = (result['warning'] + '\n' if result['warning'] else '') + extra
-            self.write({'last_sync': fields.Datetime.now(), 'last_error': result['warning'] or False})
+            self.write({'last_sync': fields.Datetime.now(), 'last_error': result['warning'] or False, 'failed_since': False})
         except (ShopError, UserError) as e:
-            self.write({'last_error': str(e)})
+            self.write({'last_error': str(e), 'failed_since': self.failed_since or fields.Datetime.now()})
             if raise_errors:
                 raise UserError(str(e))
         return result
+
+    @api.model
+    def aviso_sin_sincronizar(self):
+        """Tiendas que llevan rato fallando, para el aviso de la barra de arriba."""
+        if not self.env.user.has_group('point_of_sale.group_pos_manager'):
+            return []
+        limite = fields.Datetime.now() - timedelta(minutes=AVISO_MINUTOS)
+        return [{'id': s.id, 'nombre': s.name, 'motivo': s.last_error or '',
+                 'desde': fields.Datetime.context_timestamp(s, s.failed_since).strftime('%d/%m/%Y %H:%M')}
+                for s in self.search([('failed_since', '!=', False), ('failed_since', '<=', limite)])]
 
     def _product_price(self, product):
         taxes = product.taxes_id.filtered(lambda t: t.company_id == self.company_id)
@@ -149,47 +180,30 @@ class ShopStore(models.Model):
         return self.company_id.currency_id.round(res['total_included'])
 
     def _push_products(self):
+        """Manda a la tienda el stock que cambió. Los precios nunca se mandan: en eso manda la tienda."""
         products = self.env['product.product'].search([('shop_store_id', '=', self.id)])
-        if not products:
-            return 0, 0, False
         products = products.with_context(location=self.warehouse_id.lot_stock_id.id)
         updates, touched = [], []
-        for p in products:
-            upd = {}
-            if self.sync_stock and p.is_storable:
-                qty = max(0, int(p.free_qty))
-                if qty != p.shop_synced_qty:
-                    upd['qty'] = qty
-            if self.sync_price:
-                price = self._product_price(p)
-                if price != p.shop_synced_price:
-                    upd['price'] = price
-            if upd:
-                upd.update(product_id=p.shop_product_id, variant_id=p.shop_variant_id or False)
-                updates.append(upd)
-                touched.append((p, upd))
-        failed = set()
-        if updates:
-            failed = set(self._adapter()._shop_push(self, updates) or [])
-        n_stock = n_price = 0
-        rejected = []
+        for p in products.filtered('is_storable'):
+            qty = max(0, int(p.free_qty))
+            if qty != p.shop_synced_qty:
+                updates.append({'product_id': p.shop_product_id, 'variant_id': p.shop_variant_id or False, 'qty': qty})
+                touched.append((p, updates[-1]))
+        if not updates:
+            return 0, False
+        failed = set(self._adapter()._shop_push(self, updates) or [])
+        n_stock, rejected = 0, []
         for p, upd in touched:
             if (str(upd['product_id']), str(upd['variant_id'] or '')) in failed:
                 rejected.append(p.default_code or p.display_name)
                 continue  # no se marca como publicado: se reintenta en la próxima sincronización
-            vals = {}
-            if 'qty' in upd:
-                vals['shop_synced_qty'] = upd['qty']
-                n_stock += 1
-            if 'price' in upd:
-                vals['shop_synced_price'] = upd['price']
-                n_price += 1
-            p.write(vals)
+            p.write({'shop_synced_qty': upd['qty'], 'shop_web_qty': -1})
+            n_stock += 1
         warning = False
         if rejected:
             warning = _('La tienda rechazó %(n)s producto(s): %(l)s. Revise que sigan existiendo en la tienda y vuelva a '
                         'vincular por SKU.', n=len(rejected), l=', '.join(rejected[:20]))
-        return n_stock, n_price, warning
+        return n_stock, warning
 
     def _import_orders(self):
         since = self.last_order_sync or (fields.Datetime.now() - timedelta(days=2))

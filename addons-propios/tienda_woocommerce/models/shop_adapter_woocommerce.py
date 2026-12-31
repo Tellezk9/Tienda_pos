@@ -55,6 +55,7 @@ class ShopAdapterWooCommerce(models.AbstractModel):
                     out.append({'product_id': wp['id'], 'variant_id': var['id'], 'sku': var.get('sku'),
                                 'name': f"{wp.get('name')} ({var.get('sku') or var['id']})",
                                 'price': var.get('regular_price') or var.get('price'),
+                                'sale_price': var.get('price') or var.get('regular_price'), 'status': wp.get('status'),
                                 'manage_stock': managed, 'stock': stock, 'is_bundle': bundle,
                                 'categories': categories,
                                 'image_url': (var.get('image') or {}).get('src') or main_image})
@@ -62,6 +63,7 @@ class ShopAdapterWooCommerce(models.AbstractModel):
                 managed, stock = self._stock_info(wp)
                 out.append({'product_id': wp['id'], 'variant_id': False, 'sku': wp.get('sku'), 'name': wp.get('name'),
                             'price': wp.get('regular_price') or wp.get('price'),
+                            'sale_price': wp.get('price') or wp.get('regular_price'), 'status': wp.get('status'),
                             'manage_stock': managed, 'stock': stock, 'is_bundle': bundle,
                             'categories': categories, 'image_url': main_image})
         return out

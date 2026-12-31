@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="tienda_online.Aviso">
+        <div t-if="state.tiendas.length" class="d-flex align-items-center px-1">
+            <button class="btn btn-danger btn-sm text-nowrap" t-att-title="detalle" t-on-click="abrir">
+                <i class="fa fa-exclamation-triangle me-1"/>La web no está sincronizando
+            </button>
+        </div>
+    </t>
+</templates>

@@ -179,7 +179,9 @@
                             <field name="sync_stock"/>
                             <field name="import_orders"/>
                             <field name="publicar_nuevos"/>
-                            <field name="sync_price"/>
+                            <field name="import_new"/>
+                            <field name="follow_price"/>
+                            <field name="use_sale_price" invisible="not follow_price"/>
                         </group>
                     </group>
                     <div class="text-muted mb-3">
@@ -189,6 +191,7 @@
                         <page string="Estado" name="estado">
                             <group>
                                 <field name="last_sync"/>
+                                <field name="failed_since" invisible="not failed_since"/>
                                 <field name="last_order_sync"/>
                                 <field name="last_error" invisible="not last_error"/>
                             </group>
@@ -232,7 +235,11 @@
                     <field name="shop_publicar"/>
                     <label for="shop_publicar"/>
                 </span>
+                <div class="text-warning-emphasis small" invisible="not shop_hay_tienda or shop_publicado or not shop_publicar or is_storable">
+                    <i class="fa fa-exclamation-triangle me-1"/>No va a subir a la tienda online: marca "Rastrear inventario".
+                </div>
                 <span class="badge text-bg-success ms-2" invisible="not shop_publicado">En la tienda online</span>
+                <span class="text-muted small ms-2" invisible="not shop_publicado">El precio se cambia en la tienda online.</span>
                 <button name="action_publicar_ahora" type="object" string="Publicar ahora en la tienda"
                         class="btn btn-link ms-2 p-0" invisible="not shop_hay_tienda or shop_publicado or not id"/>
             </xpath>

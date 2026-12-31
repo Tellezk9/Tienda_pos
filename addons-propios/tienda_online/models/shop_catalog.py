@@ -13,6 +13,7 @@ from .shop_adapter import ShopError
 
 _logger = logging.getLogger(__name__)
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
+MAX_NUEVOS = 25  # productos nuevos por revisión: los demás entran en la siguiente
 
 
 class ShopStore(models.Model):
@@ -95,17 +96,13 @@ class ShopStore(models.Model):
         return price
 
     # ------------------------------------------------ tienda -> POS
-    def action_import_products(self):
-        """Crea en el POS los productos de la tienda que no existen (por SKU) y los vincula."""
-        self.ensure_one()
-        remote = self._remote_products()
-        by_sku = self._pos_by_sku()
+    def _import_items(self, items, by_sku):
+        """Crea en el POS (o vincula por SKU) los productos dados de la tienda."""
         location = self.warehouse_id.lot_stock_id
-        created = linked = images = 0
-        skipped, new_skus, no_image = [], [], []
-        for item in remote:
+        r = {'created': self.env['product.product'], 'linked': 0, 'images': 0, 'skipped': [], 'new_skus': [], 'no_image': []}
+        for item in items:
             if item.get('is_bundle'):
-                skipped.append(_('%s (kit: su stock sale de sus productos)') % item.get('name'))
+                r['skipped'].append(_('%s (kit: su stock sale de sus productos)') % item.get('name'))
                 continue
             sku = (item.get('sku') or '').strip()
             if not sku:
@@ -113,25 +110,28 @@ class ShopStore(models.Model):
                 try:
                     self._adapter()._shop_set_sku(self, item, sku)
                 except ShopError as e:
-                    skipped.append(_('%(n)s: no se pudo asignar SKU en la tienda (%(e)s)', n=item.get('name'), e=e))
+                    r['skipped'].append(_('%(n)s: no se pudo asignar SKU en la tienda (%(e)s)', n=item.get('name'), e=e))
                     continue
-                new_skus.append(f"{item.get('name')} → {sku}")
+                r['new_skus'].append(f"{item.get('name')} → {sku}")
                 item['sku'] = sku
             product = by_sku.get(sku)
             if product:
+                # Un producto del POS que nunca ha tenido inventario toma el de la tienda, en vez de dejarla en 0.
+                sin_historia = not self.env['stock.move'].sudo().search_count([('product_id', '=', product.id)], limit=1)
                 self._link(product, item)
+                if sin_historia and product.is_storable:
+                    self._stock_inicial(product, item, location)
                 if not product.image_1920 and self._set_image(product, item.get('image_url')):
-                    images += 1
+                    r['images'] += 1
                 if not product.pos_categ_ids:
                     product.pos_categ_ids = [(6, 0, self._pos_category(item.get('categories')).ids)]
-                linked += 1
+                r['linked'] += 1
                 continue
             tax = self._import_tax()
-            price = float(item.get('price') or 0.0)
             template = self.env['product.template'].create({
                 'name': item.get('name') or sku,
                 'default_code': sku,
-                'list_price': self._price_excl(price, tax),
+                'list_price': self._price_excl(self._precio_tienda(item), tax),
                 'type': 'consu',
                 'is_storable': True,
                 'available_in_pos': True,
@@ -142,27 +142,136 @@ class ShopStore(models.Model):
             product = template.product_variant_id
             by_sku[sku] = product
             self._link(product, item)
+            product.shop_synced_price = self._precio_tienda(item)
             if self._set_image(product, item.get('image_url')):
-                images += 1
+                r['images'] += 1
             elif item.get('image_url'):
-                no_image.append(item.get('name') or sku)
-            if self.import_stock and item.get('manage_stock') and item.get('stock') is not None:
-                quant = self.env['stock.quant'].with_context(inventory_mode=True).create({
-                    'product_id': product.id, 'location_id': location.id,
-                    'inventory_quantity': max(0.0, float(item['stock']))})
-                quant.action_apply_inventory()
-            created += 1
+                r['no_image'].append(item.get('name') or sku)
+            self._stock_inicial(product, item, location)
+            r['created'] |= product
+        return r
+
+    def _stock_inicial(self, product, item, location):
+        if self.import_stock and item.get('manage_stock') and item.get('stock') is not None:
+            quant = self.env['stock.quant'].with_context(inventory_mode=True).create({
+                'product_id': product.id, 'location_id': location.id,
+                'inventory_quantity': max(0.0, float(item['stock']))})
+            quant.action_apply_inventory()
+
+    def action_import_products(self):
+        """Crea en el POS los productos de la tienda que no existen (por SKU) y los vincula."""
+        self.ensure_one()
+        r = self._import_items(self._remote_products(), self._pos_by_sku())
+        self._avisar_cajas(r['created'].product_tmpl_id)
         lines = [_('Creados en el POS: %(c)s · Ya existían y se vincularon: %(l)s · Imágenes traídas: %(i)s',
-                   c=created, l=linked, i=images)]
-        if new_skus:
-            lines += ['', _('SKU nuevos asignados en la tienda:')] + new_skus[:100]
-        if skipped:
-            lines += ['', _('Omitidos:')] + skipped[:100]
-        if no_image:
-            lines += ['', _('No se pudo descargar la imagen de:')] + no_image[:100]
+                   c=len(r['created']), l=r['linked'], i=r['images'])]
+        if r['new_skus']:
+            lines += ['', _('SKU nuevos asignados en la tienda:')] + r['new_skus'][:100]
+        if r['skipped']:
+            lines += ['', _('Omitidos:')] + r['skipped'][:100]
+        if r['no_image']:
+            lines += ['', _('No se pudo descargar la imagen de:')] + r['no_image'][:100]
         self.last_error = '\n'.join(lines[1:]) or False
         return self._notify(lines[0] + (_(' — ver detalle en la tienda.') if len(lines) > 1 else ''),
-                            'success' if not skipped else 'warning')
+                            'success' if not r['skipped'] else 'warning')
+
+    # ------------------------------------------------ revisión automática del catálogo
+    def _pull_catalog(self, force_stock=False):
+        """Lo que la tienda manda: productos nuevos publicados y precios vigentes. De paso detecta stock distinto.
+        Devuelve (productos traídos, precios cambiados, problemas)."""
+        self.ensure_one()
+        remote = self._adapter()._shop_list_products(self)
+        clave = lambda i: (str(i['product_id']), str(i.get('variant_id') or ''))  # noqa: E731
+        Product = self.env['product.product'].with_context(active_test=False)
+        linked = {(p.shop_product_id, p.shop_variant_id or ''): p for p in Product.search([('shop_store_id', '=', self.id)])}
+        problems, cambiados = [], self.env['product.template']
+        n_new = n_price = 0
+        if self.import_new:
+            nuevos = [i for i in remote if clave(i) not in linked and not i.get('is_bundle')
+                      and (i.get('status') or 'publish') == 'publish']
+            by_sku = self._pos_by_sku() if nuevos else {}
+            for item in nuevos[:MAX_NUEVOS]:
+                ya = by_sku.get((item.get('sku') or '').strip())
+                if ya and ya.shop_store_id:
+                    problems.append(_('%(n)s: el SKU %(s)s ya lo usa «%(o)s». Ponle otro en la tienda.',
+                                      n=item.get('name'), s=item.get('sku'), o=ya.name))
+                    continue
+                try:
+                    with self.env.cr.savepoint():
+                        r = self._import_items([item], by_sku)
+                except ShopError:
+                    raise
+                except Exception as e:  # noqa: BLE001 - un producto malo no frena a los demás
+                    _logger.exception('Tienda online: no se pudo traer %s', item.get('name'))
+                    problems.append('%s: %s' % (item.get('name'), e))
+                    continue
+                problems += r['skipped']
+                n_new += len(r['created']) + r['linked']
+                cambiados |= r['created'].product_tmpl_id
+                producto = by_sku.get((item.get('sku') or '').strip())
+                if producto and producto.shop_store_id:
+                    linked[clave(item)] = producto
+        con_errores = self.env['shop.order'].search_count([
+            ('store_id', '=', self.id), ('state', '=', 'error'),
+            ('create_date', '>=', fields.Datetime.subtract(fields.Datetime.now(), days=7))], limit=1)
+        for item in remote:
+            p = linked.get(clave(item))
+            if not p or item.get('is_bundle'):
+                continue
+            if self.follow_price and self._aplicar_precio(p, item):
+                cambiados |= p.product_tmpl_id
+                n_price += 1
+            # Con pedidos sin resolver o sin traer, el stock de la tienda puede ser el correcto: no se corrige.
+            if self.import_orders and not con_errores and p.is_storable:
+                self._detectar_stock(p, item, force_stock)
+        self._avisar_cajas(cambiados)
+        return n_new, n_price, problems
+
+    def _precio_tienda(self, item):
+        price = float(item.get('price') or 0.0)
+        return float(item.get('sale_price') or 0.0) or price if self.use_sale_price else price
+
+    def _aplicar_precio(self, product, item):
+        """Pone en el POS el precio vigente de la tienda (normal o de oferta, según el ajuste). True si cambió."""
+        price = self._precio_tienda(item)
+        tmpl = product.product_tmpl_id
+        if price <= 0 or tmpl.product_variant_count > 1:
+            return False
+        if product.shop_synced_price != price:
+            product.shop_synced_price = price
+        actual = self._product_price(product) if self.prices_include_tax else tmpl.list_price
+        if abs(actual - price) < 0.02:
+            return False
+        taxes = tmpl.taxes_id.filtered(lambda t: t.company_id == self.company_id)
+        nuevo = self._price_excl(price, taxes)
+        if abs(tmpl.list_price - nuevo) < 0.005:
+            return False
+        tmpl.list_price = nuevo
+        return True
+
+    def _detectar_stock(self, product, item, force=False):
+        """Si alguien cambió el stock directo en la tienda, el POS lo vuelve a mandar. Se espera a verlo igual en dos
+        revisiones seguidas: así un pedido que entró en ese instante no se confunde con un cambio a mano."""
+        if not item.get('manage_stock') or item.get('stock') is None:
+            return
+        web = int(item['stock'])
+        if web == product.shop_synced_qty:
+            if product.shop_web_qty != -1:
+                product.shop_web_qty = -1
+        elif force or product.shop_web_qty == web:
+            product.write({'shop_synced_qty': web, 'shop_web_qty': -1})
+        else:
+            product.shop_web_qty = web
+
+    def _avisar_cajas(self, templates):
+        """Las cajas abiertas reciben productos y precios nuevos sin tener que recargar."""
+        templates = templates.filtered(lambda t: t.available_in_pos and t.active)
+        if not templates:
+            return
+        sesiones = self.env['pos.session'].sudo().search([
+            ('state', '=', 'opened'), ('company_id', '=', self.company_id.id)])
+        for config in sesiones.config_id:
+            config._notify('TIENDA_PRODUCTOS', {'ids': templates.ids})
 
     def _set_image(self, product, url):
         """Descarga la imagen de la tienda y la pone al producto. Si falla, el producto queda sin imagen."""
@@ -294,7 +403,7 @@ class ShopStore(models.Model):
             q = pos_stock.get(p.id) if p else None
             rows.append([state, sku, p.name if p else '', r.get('name'),
                          q.free_qty if q else None, r.get('stock') if r.get('manage_stock') else _('sin control'),
-                         self._product_price(p) if p else None, float(r.get('price') or 0) or None])
+                         self._product_price(p) if p else None, (self._precio_tienda(r) or None)])
         for sku, p in pos.items():
             if p.id in seen or not p.available_in_pos:
                 continue

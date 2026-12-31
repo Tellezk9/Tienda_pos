@@ -28,7 +28,9 @@ class ShopAdapter(models.AbstractModel):
     def _shop_list_products(self, store):
         """Productos de la tienda: ``[{'product_id', 'variant_id' (o False), 'sku', 'name', 'price',
         'manage_stock', 'stock', 'is_bundle', 'categories', 'image_url'}]``. ``image_url``: imagen principal
-        (opcional; el POS la descarga al importar). ``is_bundle``: kit/paquete cuyo stock sale de sus productos."""
+        (opcional; el POS la descarga al importar). ``price``: precio normal. ``sale_price``: el que paga hoy
+        el cliente en la tienda, con la oferta si está vigente. ``status``:
+        'publish' si los clientes ya lo ven. ``is_bundle``: kit/paquete cuyo stock sale de sus productos."""
         raise NotImplementedError
 
     def _shop_set_sku(self, store, item, sku):
